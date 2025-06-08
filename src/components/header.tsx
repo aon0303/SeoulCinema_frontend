@@ -23,9 +23,11 @@ export default function Header({
         {/* 상단 바 */}
         <div className="flex items-center justify-between h-16">
           {/* 로고 */}
-          <Link href="/" className="text-2xl font-bold text-primary">
-            CINEMA
-          </Link>
+          <div className="flex items-center space-x-8">
+            <Link href="/" className="text-2xl font-bold text-red-600">
+              CINEMA
+            </Link>
+          </div>
 
           {/* 로그인/회원 메뉴 */}
           <div className="flex items-center space-x-2 md:space-x-4">
@@ -51,10 +53,6 @@ export default function Header({
                 <Button variant="ghost" size="sm" onClick={onSignupClick}>
                   <UserPlus className="w-4 h-4 mr-2" />
                   회원가입
-                </Button>
-                <Button variant="ghost" size="sm">
-                  <User className="w-4 h-4 mr-2" />
-                  마이페이지
                 </Button>
               </>
             )}

@@ -1,4 +1,4 @@
-import "@/styles/globals.css"; // 👈 반드시 존재해야 함
+import "@/styles/globals.css";
 
 export const metadata = {
   title: "My App",

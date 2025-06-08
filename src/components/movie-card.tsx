@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Movie } from "@/types/movie/Movie";
+import { isCurrentlyShowing } from "@/utils/isCurrentlyShowing";
 
 interface MovieCardProps {
   movie: Movie;
@@ -10,13 +11,6 @@ interface MovieCardProps {
   onBookingClick: (movie: Movie) => void;
 }
 
-const isCurrentlyShowing = (releaseDate: string): boolean => {
-  const today = new Date();
-  const release = new Date(releaseDate);
-  release.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  return release <= today;
-};
 
 export default function MovieCard({
   movie,

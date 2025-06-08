@@ -102,7 +102,7 @@ export default function GuestBookingModal({
     e.preventDefault();
 
     if (validateForm()) {
-      onGuestBooking({ ...formData, movieId: movie.id });
+      onGuestBooking({ ...formData, movieId: movie.movieId });
     }
   };
 
@@ -141,7 +141,7 @@ export default function GuestBookingModal({
                 <Checkbox
                   id="agreement"
                   checked={agreed}
-                  onCheckedChange={(checked) => setAgreed(checked === true)}
+                  onCheckedChange={(checked: boolean) => setAgreed(checked === true)}
                 />
                 <Label htmlFor="agreement" className="text-sm">
                   개인정보 수집 및 이용에 동의합니다 (필수)
@@ -180,7 +180,7 @@ export default function GuestBookingModal({
               <Label>통신사 *</Label>
               <Select
                 value={formData.carrier}
-                onValueChange={(value) => handleInputChange("carrier", value)}
+                onValueChange={(value: string) => handleInputChange("carrier", value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="통신사를 선택하세요" />

@@ -14,6 +14,12 @@ npm install @radix-ui/react-label
 npm install @radix-ui/react-checkbox
 npm install @radix-ui/react-select
 npm install zustand
+-new-
+npm install tailwindcss-animate
+npm install @radix-ui/react-tabs
+npm install @radix-ui/react-radio-group
+
+
 
 
 

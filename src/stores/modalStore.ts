@@ -1,46 +1,46 @@
 import { create } from "zustand";
 
 interface ModalStore {
-  showLoginModal: boolean;
-  showSignupModal: boolean;
-  showGuestBookingModal: boolean;
+  showLogin: boolean;
+  showSignup: boolean;
+  showGuestBooking: boolean;
 
-  openLoginModal: () => void;
-  openSignupModal: () => void;
-  openGuestBookingModal: () => void;
-  closeAllModals: () => void;
+  openLogin: () => void;
+  openSignup: () => void;
+  openGuestBooking: () => void;
+  closeAll: () => void;
 }
 
 export const useModalStore = create<ModalStore>((set) => ({
-  showLoginModal: false,
-  showSignupModal: false,
-  showGuestBookingModal: false,
+  showLogin: false,
+  showSignup: false,
+  showGuestBooking: false,
 
-  openLoginModal: () =>
+  openLogin: () =>
     set(() => ({
-      showLoginModal: true,
-      showSignupModal: false,
-      showGuestBookingModal: false,
+      showLogin: true,
+      showSignup: false,
+      showGuestBooking: false,
     })),
 
-  openSignupModal: () =>
+  openSignup: () =>
     set(() => ({
-      showLoginModal: false,
-      showSignupModal: true,
-      showGuestBookingModal: false,
+      showLogin: false,
+      showSignup: true,
+      showGuestBooking: false,
     })),
 
-  openGuestBookingModal: () =>
+  openGuestBooking: () =>
     set(() => ({
-      showLoginModal: false,
-      showSignupModal: false,
-      showGuestBookingModal: true,
+      showLogin: false,
+      showSignup: false,
+      showGuestBooking: true,
     })),
 
-  closeAllModals: () =>
+  closeAll: () =>
     set(() => ({
-      showLoginModal: false,
-      showSignupModal: false,
-      showGuestBookingModal: false,
+      showLogin: false,
+      showSignup: false,
+      showGuestBooking: false,
     })),
 }));
