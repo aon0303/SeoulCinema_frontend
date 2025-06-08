@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/select";
 import { X } from "lucide-react";
 import type { Movie } from "@/types/movie/Movie";
+import { guestSignup } from "@/lib/api/auth";
+import { GuestSignupRequest } from "@/types/member/auth";
 
 interface GuestBookingModalProps {
   movie: Movie;
@@ -29,16 +31,15 @@ export default function GuestBookingModal({
   onGuestBooking,
 }: GuestBookingModalProps) {
   const [formData, setFormData] = useState({
+    customerName: "",
     birthDate: "",
-    carrier: "",
     phone: "",
-    verificationCode: "",
-    password: "",
+    customerPw: "",
     confirmPassword: "",
   });
   const [agreed, setAgreed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isVerificationSent, setIsVerificationSent] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -47,18 +48,18 @@ export default function GuestBookingModal({
     }
   };
 
-  const sendVerificationCode = () => {
-    if (!formData.carrier || !formData.phone) {
-      setErrors((prev) => ({
-        ...prev,
-        phone: "통신사와 휴대폰 번호를 입력해주세요.",
-      }));
-      return;
+  // 전화번호 포맷팅 함수
+  const formatPhoneNumber = (value: string) => {
+    const phoneNumber = value.replace(/[^0-9]/g, '');
+    let formattedPhone = phoneNumber;
+    
+    if (phoneNumber.length > 3 && phoneNumber.length <= 7) {
+      formattedPhone = `${phoneNumber.slice(0, 3)}-${phoneNumber.slice(3)}`;
+    } else if (phoneNumber.length > 7) {
+      formattedPhone = `${phoneNumber.slice(0, 3)}-${phoneNumber.slice(3, 7)}-${phoneNumber.slice(7, 11)}`;
     }
-
-    // 실제로는 백엔드 API 호출
-    setIsVerificationSent(true);
-    alert("인증번호가 발송되었습니다.");
+    
+    return formattedPhone;
   };
 
   const validateForm = () => {
@@ -68,29 +69,38 @@ export default function GuestBookingModal({
       newErrors.agreement = "개인정보 수집 및 이용에 동의해주세요.";
     }
 
+    if (!formData.customerName) {
+      newErrors.customerName = "이름을 입력해주세요.";
+    } else if (formData.customerName.length < 2) {
+      newErrors.customerName = "이름은 2자 이상이어야 합니다.";
+    }
+
     if (!formData.birthDate) {
       newErrors.birthDate = "생년월일을 입력해주세요.";
     } else if (
       formData.birthDate.length !== 8 ||
       !/^\d{8}$/.test(formData.birthDate)
     ) {
-      newErrors.birthDate = "생년월일은 8자리 숫자로 입력해주세요.";
+      newErrors.birthDate = "생년월일은 8자리 숫자로 입력해주세요. (예: 19900101)";
     }
 
-    if (!formData.carrier) newErrors.carrier = "통신사를 선택해주세요.";
-    if (!formData.phone) newErrors.phone = "휴대폰 번호를 입력해주세요.";
-    if (!formData.verificationCode)
-      newErrors.verificationCode = "인증번호를 입력해주세요.";
+    if (!formData.phone) {
+      newErrors.phone = "휴대폰 번호를 입력해주세요.";
+    } else if (!/^\d{3}-\d{4}-\d{4}$/.test(formData.phone)) {
+      newErrors.phone = "올바른 휴대폰 번호 형식이 아닙니다. (010-0000-0000)";
+    }
 
-    if (!formData.password) {
-      newErrors.password = "비밀번호를 입력해주세요.";
-    } else if (formData.password.length < 4) {
-      newErrors.password = "비밀번호는 4자 이상이어야 합니다.";
+    if (!formData.customerPw) {
+      newErrors.customerPw = "비밀번호를 입력해주세요.";
+    } else if (formData.customerPw.length < 4 || formData.customerPw.length > 6) {
+      newErrors.customerPw = "비밀번호는 4-6자리 숫자여야 합니다.";
+    } else if (!/^\d+$/.test(formData.customerPw)) {
+      newErrors.customerPw = "비밀번호는 숫자만 입력 가능합니다.";
     }
 
     if (!formData.confirmPassword) {
       newErrors.confirmPassword = "비밀번호 확인을 입력해주세요.";
-    } else if (formData.password !== formData.confirmPassword) {
+    } else if (formData.customerPw !== formData.confirmPassword) {
       newErrors.confirmPassword = "비밀번호가 일치하지 않습니다.";
     }
 
@@ -98,11 +108,35 @@ export default function GuestBookingModal({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (validateForm()) {
-      onGuestBooking({ ...formData, movieId: movie.movieId });
+    if (!validateForm()) return;
+
+    setIsLoading(true);
+
+    try {
+      // 백엔드 비회원 가입 API 호출
+      const guestData: GuestSignupRequest = {
+        customerName: formData.customerName,
+        birthDate: `${formData.birthDate.slice(0, 4)}-${formData.birthDate.slice(4, 6)}-${formData.birthDate.slice(6, 8)}`,
+        phone: formData.phone,
+        customerPw: formData.customerPw
+      };
+
+      const response = await guestSignup(guestData);
+      
+      // 성공 시 예매 진행
+      onGuestBooking({ 
+        ...response, 
+        movieId: movie.movieId 
+      });
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '비회원 등록에 실패했습니다.';
+      setErrors({ submit: errorMessage });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -152,6 +186,24 @@ export default function GuestBookingModal({
               )}
             </div>
 
+            {/* 이름 */}
+            <div>
+              <Label htmlFor="customerName">이름 *</Label>
+              <Input
+                id="customerName"
+                type="text"
+                value={formData.customerName}
+                onChange={(e) => handleInputChange("customerName", e.target.value)}
+                placeholder="이름을 입력하세요"
+                disabled={isLoading}
+              />
+              {errors.customerName && (
+                <div className="text-red-500 text-sm mt-1">
+                  {errors.customerName}
+                </div>
+              )}
+            </div>
+
             {/* 생년월일 */}
             <div>
               <Label htmlFor="birthDate">법정생년월일 *</Label>
@@ -167,6 +219,7 @@ export default function GuestBookingModal({
                 }
                 placeholder="19900101 (8자리 숫자)"
                 maxLength={8}
+                disabled={isLoading}
               />
               {errors.birthDate && (
                 <div className="text-red-500 text-sm mt-1">
@@ -175,89 +228,44 @@ export default function GuestBookingModal({
               )}
             </div>
 
-            {/* 통신사 */}
-            <div>
-              <Label>통신사 *</Label>
-              <Select
-                value={formData.carrier}
-                onValueChange={(value: string) => handleInputChange("carrier", value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="통신사를 선택하세요" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="skt">SKT</SelectItem>
-                  <SelectItem value="kt">KT</SelectItem>
-                  <SelectItem value="lg">LG U+</SelectItem>
-                  <SelectItem value="mvno">알뜰폰</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.carrier && (
-                <div className="text-red-500 text-sm mt-1">
-                  {errors.carrier}
-                </div>
-              )}
-            </div>
-
             {/* 휴대폰 번호 */}
             <div>
               <Label htmlFor="phone">휴대폰 번호 *</Label>
-              <div className="flex space-x-2">
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange("phone", e.target.value)}
-                  placeholder="010-1234-5678"
-                  className="flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={sendVerificationCode}
-                  disabled={!formData.carrier || !formData.phone}
-                >
-                  인증번호
-                </Button>
-              </div>
+              <Input
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => handleInputChange("phone", formatPhoneNumber(e.target.value))}
+                placeholder="010-1234-5678"
+                maxLength={13}
+                disabled={isLoading}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                숫자만 입력하시면 자동으로 형식이 적용됩니다.
+              </p>
               {errors.phone && (
                 <div className="text-red-500 text-sm mt-1">{errors.phone}</div>
               )}
             </div>
 
-            {/* 인증번호 */}
-            <div>
-              <Label htmlFor="verificationCode">인증번호 *</Label>
-              <Input
-                id="verificationCode"
-                type="text"
-                value={formData.verificationCode}
-                onChange={(e) =>
-                  handleInputChange("verificationCode", e.target.value)
-                }
-                placeholder="인증번호 6자리"
-                disabled={!isVerificationSent}
-              />
-              {errors.verificationCode && (
-                <div className="text-red-500 text-sm mt-1">
-                  {errors.verificationCode}
-                </div>
-              )}
-            </div>
-
             {/* 비밀번호 */}
             <div>
-              <Label htmlFor="password">비밀번호 *</Label>
+              <Label htmlFor="customerPw">비밀번호 *</Label>
               <Input
-                id="password"
+                id="customerPw"
                 type="password"
-                value={formData.password}
-                onChange={(e) => handleInputChange("password", e.target.value)}
-                placeholder="비밀번호 (4자 이상)"
+                value={formData.customerPw}
+                onChange={(e) => handleInputChange("customerPw", e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="4-6자리 숫자"
+                maxLength={6}
+                disabled={isLoading}
               />
-              {errors.password && (
+              <p className="text-xs text-gray-500 mt-1">
+                숫자 4-6자리로 입력하세요.
+              </p>
+              {errors.customerPw && (
                 <div className="text-red-500 text-sm mt-1">
-                  {errors.password}
+                  {errors.customerPw}
                 </div>
               )}
             </div>
@@ -270,9 +278,11 @@ export default function GuestBookingModal({
                 type="password"
                 value={formData.confirmPassword}
                 onChange={(e) =>
-                  handleInputChange("confirmPassword", e.target.value)
+                  handleInputChange("confirmPassword", e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
                 placeholder="비밀번호를 다시 입력하세요"
+                maxLength={6}
+                disabled={isLoading}
               />
               {errors.confirmPassword && (
                 <div className="text-red-500 text-sm mt-1">
@@ -281,8 +291,14 @@ export default function GuestBookingModal({
               )}
             </div>
 
-            <Button type="submit" className="w-full">
-              예매하기
+            {errors.submit && (
+              <div className="text-red-500 text-sm bg-red-50 p-3 rounded">
+                {errors.submit}
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? '등록 중...' : '비회원 등록하고 예매하기'}
             </Button>
           </form>
         </div>

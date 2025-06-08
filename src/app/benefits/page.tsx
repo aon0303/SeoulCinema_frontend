@@ -1,7 +1,4 @@
 "use client";
-
-import { useState } from "react";
-import Header from "@/components/header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,8 +10,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Gift, Star, Calendar, Percent } from "lucide-react";
-import LoginModal from "@/components/login-modal";
-import SignupModal from "@/components/signup-modal";
 
 const membershipBenefits = [
   {
@@ -55,32 +50,8 @@ const membershipBenefits = [
 ];
 
 export default function BenefitsPage() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showSignupModal, setShowSignupModal] = useState(false);
-
-  const handleLogin = (email: string, password: string) => {
-    console.log("로그인 시도:", email, password);
-    setIsLoggedIn(true);
-    setShowLoginModal(false);
-  };
-
-  const handleSignup = (userData: any) => {
-    console.log("회원가입 시도:", userData);
-    setShowSignupModal(false);
-    setShowLoginModal(true);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        isLoggedIn={isLoggedIn}
-        onLoginClick={() => setShowLoginModal(true)}
-        onSignupClick={() => setShowSignupModal(true)}
-        onLogout={() => setIsLoggedIn(false)}
-      />
-
-      <main className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">혜택</h1>
           <p className="text-gray-600">
@@ -192,7 +163,6 @@ export default function BenefitsPage() {
             </div>
           </TabsContent>
         </Tabs>
-      </main>
     </div>
   );
 }

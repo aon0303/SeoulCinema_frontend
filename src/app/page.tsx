@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Header from "@/components/header";
 import SearchBar from "@/components/search-bar";
 import MovieChart from "@/components/movie-chart";
 import MovieDetail from "@/components/movie-detail";
-import LoginModal from "@/components/login-modal";
-import SignupModal from "@/components/signup-modal";
 import GuestBookingModal from "@/components/guest-booking-modal";
+import { useAuthStore } from "@/stores/authStore";
 
 import type { Movie } from "@/types/movie/Movie";
 
@@ -89,14 +87,14 @@ export const sampleMovies: Movie[] = [
 ];
 
 export default function HomePage() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const { user } = useAuthStore();
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showSignupModal, setShowSignupModal] = useState(false);
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("전체");
   const [showUpcoming, setShowUpcoming] = useState(false);
+  
+  const isLoggedIn = !!user;
 
   const handleMovieClick = (movie: Movie) => {
     setSelectedMovie(movie);
@@ -113,20 +111,6 @@ export default function HomePage() {
     }
   };
 
-  const handleLogin = (email: string, password: string) => {
-    // 실제로는 백엔드 API 호출
-    console.log("로그인 시도:", email, password);
-    setIsLoggedIn(true);
-    setShowLoginModal(false);
-  };
-
-  const handleSignup = (userData: any) => {
-    // 실제로는 백엔드 API 호출
-    console.log("회원가입 시도:", userData);
-    setShowSignupModal(false);
-    setShowLoginModal(true);
-  };
-
   const handleGuestBooking = (guestData: any) => {
     // 실제로는 백엔드 API 호출
     console.log("비회원 예매:", guestData);
@@ -135,32 +119,23 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header
-        isLoggedIn={isLoggedIn}
-        onLoginClick={() => setShowLoginModal(true)}
-        onSignupClick={() => setShowSignupModal(true)}
-        onLogout={() => setIsLoggedIn(false)}
+    <div className="container mx-auto px-4 py-8">
+      <SearchBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        movies={sampleMovies}
       />
 
-      <main className="container mx-auto px-4 py-8">
-        <SearchBar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          movies={sampleMovies}
-        />
-
-        <MovieChart
-          movies={sampleMovies}
-          searchQuery={searchQuery}
-          selectedGenre={selectedGenre}
-          showUpcoming={showUpcoming}
-          onGenreChange={setSelectedGenre}
-          onUpcomingToggle={setShowUpcoming}
-          onMovieClick={handleMovieClick}
-          onBookingClick={handleBookingClick}
-        />
-      </main>
+      <MovieChart
+        movies={sampleMovies}
+        searchQuery={searchQuery}
+        selectedGenre={selectedGenre}
+        showUpcoming={showUpcoming}
+        onGenreChange={setSelectedGenre}
+        onUpcomingToggle={setShowUpcoming}
+        onMovieClick={handleMovieClick}
+        onBookingClick={handleBookingClick}
+      />
 
       {selectedMovie && !showGuestBookingModal && (
         <MovieDetail
@@ -171,29 +146,6 @@ export default function HomePage() {
           onBookingClick={() => handleBookingClick(selectedMovie)}
           onLoginRequired={() => {
             setSelectedMovie(null);
-            setShowLoginModal(true);
-          }}
-        />
-      )}
-
-      {showLoginModal && (
-        <LoginModal
-          onClose={() => setShowLoginModal(false)}
-          onLogin={handleLogin}
-          onSignupClick={() => {
-            setShowLoginModal(false);
-            setShowSignupModal(true);
-          }}
-        />
-      )}
-
-      {showSignupModal && (
-        <SignupModal
-          onClose={() => setShowSignupModal(false)}
-          onSignup={handleSignup}
-          onLoginClick={() => {
-            setShowSignupModal(false);
-            setShowLoginModal(true);
           }}
         />
       )}

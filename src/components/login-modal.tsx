@@ -6,37 +6,54 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
+import { useAuthStore } from "@/stores/authStore";
+import { AuthRequest } from "@/types/member/auth";
 
 interface LoginModalProps {
   onClose: () => void;
-  onLogin: (email: string, password: string) => void;
   onSignupClick: () => void;
 }
 
 export default function LoginModal({
   onClose,
-  onLogin,
   onSignupClick,
 }: LoginModalProps) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [formData, setFormData] = useState<AuthRequest>({
+    customerInputId: "",
+    customerPw: ""
+  });
+  const [localError, setLocalError] = useState("");
+  
+  const { login, isLoading, error, clearError } = useAuthStore();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleInputChange = (field: keyof AuthRequest, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    
+    // 입력 시 에러 클리어
+    if (localError) setLocalError("");
+    if (error) clearError();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!email || !password) {
-      setError("이메일과 비밀번호를 모두 입력해주세요.");
+    if (!formData.customerInputId || !formData.customerPw) {
+      setLocalError("아이디와 비밀번호를 모두 입력해주세요.");
       return;
     }
 
-    if (!email.includes("@")) {
-      setError("올바른 이메일 형식을 입력해주세요.");
-      return;
+    try {
+      await login(formData);
+      // 로그인 성공 시 모달 닫기
+      setFormData({ customerInputId: "", customerPw: "" });
+      onClose();
+    } catch (error) {
+      // 에러는 스토어에서 처리됨
+      console.error('Login failed:', error);
     }
-
-    setError("");
-    onLogin(email, password);
   };
 
   return (
@@ -53,37 +70,41 @@ export default function LoginModal({
         {/* 폼 */}
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
           <div>
-            <Label htmlFor="email">이메일</Label>
+            <Label htmlFor="customerInputId">아이디</Label>
             <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="이메일을 입력하세요"
+              id="customerInputId"
+              type="text"
+              value={formData.customerInputId}
+              onChange={(e) => handleInputChange("customerInputId", e.target.value)}
+              placeholder="아이디를 입력하세요"
               required
+              disabled={isLoading}
             />
           </div>
 
           <div>
-            <Label htmlFor="password">비밀번호</Label>
+            <Label htmlFor="customerPw">비밀번호</Label>
             <Input
-              id="password"
+              id="customerPw"
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={formData.customerPw}
+              onChange={(e) => handleInputChange("customerPw", e.target.value)}
               placeholder="비밀번호를 입력하세요"
               required
+              disabled={isLoading}
             />
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {(localError || error) && (
+            <p className="text-sm text-destructive">{localError || error}</p>
+          )}
 
           <Button
             type="submit"
             className="w-full"
-            disabled={!email || !password}
+            disabled={!formData.customerInputId || !formData.customerPw || isLoading}
           >
-            로그인
+{isLoading ? '로그인 중...' : '로그인'}
           </Button>
 
           <div className="text-center">

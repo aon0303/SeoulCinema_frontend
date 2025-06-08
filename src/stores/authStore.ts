@@ -1,14 +1,157 @@
-// src/stores/authStore.ts
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { User } from "@/types/member/auth";
+import { 
+  login as apiLogin, 
+  guestLogin as apiGuestLogin,
+  saveToken, 
+  removeToken, 
+  saveUser, 
+  getUser, 
+  isLoggedIn as checkLoggedIn 
+} from "@/lib/api/auth";
+import { AuthRequest, GuestLoginRequest } from "@/types/member/auth";
 
-type AuthStore = {
+interface AuthStore {
+  user: User | null;
   isLoggedIn: boolean;
-  login: () => void;
+  isLoading: boolean;
+  error: string | null;
+  
+  // Actions
+  login: (data: AuthRequest) => Promise<void>;
+  guestLogin: (data: GuestLoginRequest) => Promise<void>;
   logout: () => void;
-};
+  checkAuthStatus: () => void;
+  clearError: () => void;
+}
 
-export const useAuthStore = create<AuthStore>((set) => ({
-  isLoggedIn: false,
-  login: () => set({ isLoggedIn: true }),
-  logout: () => set({ isLoggedIn: false }),
-}));
+export const useAuthStore = create<AuthStore>()(
+  persist(
+    (set, get) => ({
+      user: null,
+      isLoggedIn: false,
+      isLoading: false,
+      error: null,
+
+      login: async (data: AuthRequest) => {
+        try {
+          set({ isLoading: true, error: null });
+          
+          const response = await apiLogin(data);
+          
+          const user: User = {
+            customerInputId: response.customerInputId,
+            authority: response.authority,
+            token: response.token
+          };
+          
+          // 토큰과 사용자 정보 저장
+          saveToken(response.token);
+          saveUser({
+            customerInputId: response.customerInputId,
+            authority: response.authority
+          });
+          
+          set({ 
+            user, 
+            isLoggedIn: true, 
+            isLoading: false,
+            error: null 
+          });
+          
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : '로그인에 실패했습니다.';
+          set({ 
+            error: errorMessage, 
+            isLoading: false,
+            isLoggedIn: false,
+            user: null 
+          });
+          throw error;
+        }
+      },
+
+      guestLogin: async (data: GuestLoginRequest) => {
+        try {
+          set({ isLoading: true, error: null });
+          
+          const response = await apiGuestLogin(data);
+          
+          const user: User = {
+            customerInputId: response.customerInputId,
+            authority: 'GUEST',
+            token: '' // 비회원은 토큰이 없음
+          };
+          
+          // 비회원 정보만 저장 (토큰은 저장하지 않음)
+          saveUser({
+            customerInputId: response.customerInputId,
+            authority: 'GUEST'
+          });
+          
+          set({ 
+            user, 
+            isLoggedIn: true, 
+            isLoading: false,
+            error: null 
+          });
+          
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : '비회원 로그인에 실패했습니다.';
+          set({ 
+            error: errorMessage, 
+            isLoading: false,
+            isLoggedIn: false,
+            user: null 
+          });
+          throw error;
+        }
+      },
+
+      logout: () => {
+        removeToken();
+        set({ 
+          user: null, 
+          isLoggedIn: false, 
+          error: null 
+        });
+      },
+
+      checkAuthStatus: () => {
+        const isAuthenticated = checkLoggedIn();
+        const savedUser = getUser();
+        
+        if (isAuthenticated && savedUser) {
+          const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+          const user: User = {
+            customerInputId: savedUser.customerInputId,
+            authority: savedUser.authority,
+            token: token || ''
+          };
+          
+          set({ 
+            user, 
+            isLoggedIn: true 
+          });
+        } else {
+          set({ 
+            user: null, 
+            isLoggedIn: false 
+          });
+        }
+      },
+
+      clearError: () => {
+        set({ error: null });
+      }
+    }),
+    {
+      name: 'auth-store',
+      partialize: (state) => ({ 
+        user: state.user, 
+        isLoggedIn: state.isLoggedIn 
+      }),
+    }
+  )
+);

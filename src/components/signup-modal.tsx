@@ -7,82 +7,121 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
+import { signup, checkUsername } from "@/lib/api/auth";
+import { SignupRequest } from "@/types/member/auth";
 
 interface SignupModalProps {
   onClose: () => void;
-  onSignup: (userData: any) => void;
   onLoginClick: () => void;
 }
 
 export default function SignupModal({
   onClose,
-  onSignup,
   onLoginClick,
 }: SignupModalProps) {
   const [formData, setFormData] = useState({
-    email: "",
-    password: "",
+    customerInputId: "",
+    customerName: "",
+    customerPw: "",
     confirmPassword: "",
-    name: "",
     birthDate: "",
     phone: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isEmailChecked, setIsEmailChecked] = useState(false);
+  const [isUsernameChecked, setIsUsernameChecked] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
-    if (field === "email") {
-      setIsEmailChecked(false);
+    if (field === "customerInputId") {
+      setIsUsernameChecked(false);
     }
   };
 
-  const checkEmailDuplicate = () => {
-    // 실제로는 백엔드 API 호출
-    const isDuplicate = formData.email === "test@test.com"; // 임시
+  const checkUsernameDuplicate = async () => {
+    if (!formData.customerInputId) {
+      setErrors((prev) => ({ ...prev, customerInputId: "아이디를 입력해주세요." }));
+      return;
+    }
 
-    if (isDuplicate) {
-      setErrors((prev) => ({ ...prev, email: "이미 사용 중인 이메일입니다." }));
-    } else {
-      setErrors((prev) => ({ ...prev, email: "" }));
-      setIsEmailChecked(true);
-      alert("사용 가능한 이메일입니다.");
+    try {
+      const response = await checkUsername(formData.customerInputId);
+      
+      if (response.available) {
+        setErrors((prev) => ({ ...prev, customerInputId: "" }));
+        setIsUsernameChecked(true);
+        alert("사용 가능한 아이디입니다.");
+      } else {
+        setErrors((prev) => ({ ...prev, customerInputId: "이미 사용 중인 아이디입니다." }));
+        setIsUsernameChecked(false);
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '아이디 중복 확인에 실패했습니다.';
+      setErrors((prev) => ({ ...prev, customerInputId: errorMessage }));
+      setIsUsernameChecked(false);
     }
   };
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.email) newErrors.email = "이메일을 입력해주세요.";
-    else if (!formData.email.includes("@"))
-      newErrors.email = "올바른 이메일 형식을 입력해주세요.";
-    else if (!isEmailChecked) newErrors.email = "이메일 중복 확인을 해주세요.";
+    if (!formData.customerInputId) newErrors.customerInputId = "아이디를 입력해주세요.";
+    else if (formData.customerInputId.length < 4)
+      newErrors.customerInputId = "아이디는 4자 이상이어야 합니다.";
+    else if (!isUsernameChecked) newErrors.customerInputId = "아이디 중복 확인을 해주세요.";
 
-    if (!formData.password) newErrors.password = "비밀번호를 입력해주세요.";
-    else if (formData.password.length < 8)
-      newErrors.password = "비밀번호는 8자 이상이어야 합니다.";
+    if (!formData.customerPw) newErrors.customerPw = "비밀번호를 입력해주세요.";
+    else if (formData.customerPw.length < 8)
+      newErrors.customerPw = "비밀번호는 8자 이상이어야 합니다.";
 
     if (!formData.confirmPassword)
       newErrors.confirmPassword = "비밀번호 확인을 입력해주세요.";
-    else if (formData.password !== formData.confirmPassword)
+    else if (formData.customerPw !== formData.confirmPassword)
       newErrors.confirmPassword = "비밀번호가 일치하지 않습니다.";
 
-    if (!formData.name) newErrors.name = "이름을 입력해주세요.";
+    if (!formData.customerName) newErrors.customerName = "이름을 입력해주세요.";
+    else if (formData.customerName.length < 2)
+      newErrors.customerName = "이름은 2자 이상이어야 합니다.";
+
     if (!formData.birthDate) newErrors.birthDate = "생년월일을 입력해주세요.";
+    
     if (!formData.phone) newErrors.phone = "휴대폰 번호를 입력해주세요.";
+    else if (!/^\d{3}-\d{4}-\d{4}$/.test(formData.phone))
+      newErrors.phone = "올바른 휴대폰 번호 형식이 아닙니다. (010-0000-0000)";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (validateForm()) {
-      onSignup(formData);
+    if (!validateForm()) return;
+
+    setIsLoading(true);
+
+    try {
+      const signupData: SignupRequest = {
+        customerInputId: formData.customerInputId,
+        customerName: formData.customerName,
+        customerPw: formData.customerPw,
+        birthDate: formData.birthDate,
+        phone: formData.phone,
+      };
+
+      await signup(signupData);
+      
+      alert("회원가입이 완료되었습니다!");
+      onClose();
+      
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '회원가입에 실패했습니다.';
+      setErrors({ submit: errorMessage });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -98,41 +137,43 @@ export default function SignupModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <Label htmlFor="email">이메일 *</Label>
+            <Label htmlFor="customerInputId">아이디 *</Label>
             <div className="flex space-x-2">
               <Input
-                id="email"
-                type="email"
-                value={formData.email}
-                onChange={(e) => handleInputChange("email", e.target.value)}
-                placeholder="이메일을 입력하세요"
+                id="customerInputId"
+                type="text"
+                value={formData.customerInputId}
+                onChange={(e) => handleInputChange("customerInputId", e.target.value)}
+                placeholder="아이디를 입력하세요 (4자 이상)"
                 className="flex-1"
+                disabled={isLoading}
               />
               <Button
                 type="button"
                 variant="outline"
-                onClick={checkEmailDuplicate}
-                disabled={!formData.email}
+                onClick={checkUsernameDuplicate}
+                disabled={!formData.customerInputId || isLoading}
               >
                 중복확인
               </Button>
             </div>
-            {errors.email && (
-              <div className="text-red-500 text-sm mt-1">{errors.email}</div>
+            {errors.customerInputId && (
+              <div className="text-red-500 text-sm mt-1">{errors.customerInputId}</div>
             )}
           </div>
 
           <div>
-            <Label htmlFor="password">비밀번호 *</Label>
+            <Label htmlFor="customerPw">비밀번호 *</Label>
             <Input
-              id="password"
+              id="customerPw"
               type="password"
-              value={formData.password}
-              onChange={(e) => handleInputChange("password", e.target.value)}
+              value={formData.customerPw}
+              onChange={(e) => handleInputChange("customerPw", e.target.value)}
               placeholder="비밀번호를 입력하세요 (8자 이상)"
+              disabled={isLoading}
             />
-            {errors.password && (
-              <div className="text-red-500 text-sm mt-1">{errors.password}</div>
+            {errors.customerPw && (
+              <div className="text-red-500 text-sm mt-1">{errors.customerPw}</div>
             )}
           </div>
 
@@ -146,6 +187,7 @@ export default function SignupModal({
                 handleInputChange("confirmPassword", e.target.value)
               }
               placeholder="비밀번호를 다시 입력하세요"
+              disabled={isLoading}
             />
             {errors.confirmPassword && (
               <div className="text-red-500 text-sm mt-1">
@@ -155,16 +197,17 @@ export default function SignupModal({
           </div>
 
           <div>
-            <Label htmlFor="name">이름 *</Label>
+            <Label htmlFor="customerName">이름 *</Label>
             <Input
-              id="name"
+              id="customerName"
               type="text"
-              value={formData.name}
-              onChange={(e) => handleInputChange("name", e.target.value)}
+              value={formData.customerName}
+              onChange={(e) => handleInputChange("customerName", e.target.value)}
               placeholder="이름을 입력하세요"
+              disabled={isLoading}
             />
-            {errors.name && (
-              <div className="text-red-500 text-sm mt-1">{errors.name}</div>
+            {errors.customerName && (
+              <div className="text-red-500 text-sm mt-1">{errors.customerName}</div>
             )}
           </div>
 
@@ -175,6 +218,7 @@ export default function SignupModal({
               type="date"
               value={formData.birthDate}
               onChange={(e) => handleInputChange("birthDate", e.target.value)}
+              disabled={isLoading}
             />
             {errors.birthDate && (
               <div className="text-red-500 text-sm mt-1">
@@ -191,14 +235,26 @@ export default function SignupModal({
               value={formData.phone}
               onChange={(e) => handleInputChange("phone", e.target.value)}
               placeholder="010-1234-5678"
+              disabled={isLoading}
             />
+            <p className="text-xs text-gray-500 mt-1">
+              010-0000-0000 형식으로 입력하세요.
+            </p>
             {errors.phone && (
               <div className="text-red-500 text-sm mt-1">{errors.phone}</div>
             )}
           </div>
 
-          <Button type="submit" className="w-full">
-            회원가입
+
+
+          {errors.submit && (
+            <div className="text-red-500 text-sm bg-red-50 p-3 rounded">
+              {errors.submit}
+            </div>
+          )}
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? '가입 중...' : '회원가입'}
           </Button>
 
           <div className="text-center text-sm text-gray-600">
