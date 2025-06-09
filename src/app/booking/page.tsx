@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Header from "@/components/header";
-import AllMoviesSchedule from "@/components/all-movies-schedule";
-import SeatSelection from "@/components/seat-selection";
-import PaymentPage from "@/components/payment-page";
+import Header from "@/components/layout/header";
+import AllMoviesSchedule from "@/components/movie/all-movies-schedule";
+import SeatSelection from "@/components/booking/seat-selection";
+import PaymentPage from "@/components/booking/payment-page";
 import type { Movie } from "@/types/movie/Movie";
 import type { Schedule } from "@/types/theater/Schedule";
 import type {
@@ -12,8 +12,8 @@ import type {
   Seat_Available,
   SeatWithStatus,
 } from "@/types/theater/Seat";
-import LoginModal from "@/components/login-modal";
-import SignupModal from "@/components/signup-modal";
+import LoginModal from "@/components/auth/login-modal";
+import SignupModal from "@/components/auth/signup-modal";
 
 export const sampleMovies: Movie[] = [
   {

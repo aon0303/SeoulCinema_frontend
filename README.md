@@ -19,7 +19,8 @@ npm install tailwindcss-animate
 npm install @radix-ui/react-tabs
 npm install @radix-ui/react-radio-group
 
-
+## 2025.06.09 dialog 사용 위함 설치할때 Y하고 엔터 누르기
+npx shadcn@latest init
 
 
 

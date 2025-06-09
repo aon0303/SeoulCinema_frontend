@@ -9,6 +9,7 @@ export interface AuthResponse {
   token: string;
   type: string;
   customerInputId: string;
+  customerName: string;
   authority: string;
 }
 
@@ -57,6 +58,7 @@ export interface ErrorResponse {
 // 사용자 정보 타입
 export interface User {
   customerInputId: string;
+  customerName?: string;
   authority: string;
   token: string;
 } 

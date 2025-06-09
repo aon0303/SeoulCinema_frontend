@@ -42,6 +42,7 @@ export const useAuthStore = create<AuthStore>()(
           
           const user: User = {
             customerInputId: response.customerInputId,
+            customerName: response.customerName,
             authority: response.authority,
             token: response.token
           };
@@ -50,6 +51,7 @@ export const useAuthStore = create<AuthStore>()(
           saveToken(response.token);
           saveUser({
             customerInputId: response.customerInputId,
+            customerName: response.customerName,
             authority: response.authority
           });
           
@@ -80,6 +82,7 @@ export const useAuthStore = create<AuthStore>()(
           
           const user: User = {
             customerInputId: response.customerInputId,
+            customerName: response.customerName,
             authority: 'GUEST',
             token: '' // 비회원은 토큰이 없음
           };
@@ -87,6 +90,7 @@ export const useAuthStore = create<AuthStore>()(
           // 비회원 정보만 저장 (토큰은 저장하지 않음)
           saveUser({
             customerInputId: response.customerInputId,
+            customerName: response.customerName,
             authority: 'GUEST'
           });
           
@@ -126,6 +130,7 @@ export const useAuthStore = create<AuthStore>()(
           const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
           const user: User = {
             customerInputId: savedUser.customerInputId,
+            customerName: savedUser.customerName,
             authority: savedUser.authority,
             token: token || ''
           };

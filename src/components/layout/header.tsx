@@ -5,8 +5,8 @@ import { User, LogIn, UserPlus, Film, Calendar, Gift } from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
-import LoginModal from "@/components/login-modal";
-import SignupModal from "@/components/signup-modal";
+import LoginModal from "@/components/auth/login-modal";
+import SignupModal from "@/components/auth/signup-modal";
 
 export default function Header() {
   const { user, logout } = useAuthStore();
@@ -36,7 +36,7 @@ export default function Header() {
                 <Link href="/mypage">
                   <Button variant="ghost" size="sm">
                     <User className="w-4 h-4 mr-2" />
-                    마이페이지
+                    마이페이지 ({user?.customerName || user?.customerInputId})
                   </Button>
                 </Link>
               </>

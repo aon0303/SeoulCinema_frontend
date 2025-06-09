@@ -141,14 +141,14 @@ export const removeToken = (): void => {
 };
 
 // 사용자 정보 저장
-export const saveUser = (user: { customerInputId: string; authority: string }): void => {
+export const saveUser = (user: { customerInputId: string; customerName?: string; authority: string }): void => {
   if (typeof window !== 'undefined') {
     localStorage.setItem('user', JSON.stringify(user));
   }
 };
 
 // 사용자 정보 가져오기
-export const getUser = (): { customerInputId: string; authority: string } | null => {
+export const getUser = (): { customerInputId: string; customerName?: string; authority: string } | null => {
   if (typeof window !== 'undefined') {
     const userStr = localStorage.getItem('user');
     return userStr ? JSON.parse(userStr) : null;

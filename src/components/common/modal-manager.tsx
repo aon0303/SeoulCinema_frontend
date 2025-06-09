@@ -1,8 +1,8 @@
 "use client";
 
-import LoginModal from "@/components/login-modal";
-import SignupModal from "@/components/signup-modal";
-import GuestBookingModal from "@/components/guest-booking-modal";
+import LoginModal from "@/components/auth/login-modal";
+import SignupModal from "@/components/auth/signup-modal";
+import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import { useModalStore } from "@/stores/modalStore";
 
 export default function ModalManager() {

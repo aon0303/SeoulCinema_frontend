@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import SearchBar from "@/components/search-bar";
-import MovieChart from "@/components/movie-chart";
-import MovieDetail from "@/components/movie-detail";
-import GuestBookingModal from "@/components/guest-booking-modal";
+import SearchBar from "@/components/common/search-bar";
+import MovieChart from "@/components/movie/movie-chart";
+import MovieDetail from "@/components/movie/movie-detail";
+import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import { useAuthStore } from "@/stores/authStore";
 
 import type { Movie } from "@/types/movie/Movie";

@@ -11,8 +11,6 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
 ## 수정된 컴포넌트
 
 ### 1. 로그인 모달 (`src/components/login-modal.tsx`)
-- 이메일 → 아이디(`customerInputId`)로 변경
-- 백엔드 `/auth/login` API와 연결
 - Zustand 스토어를 통한 상태 관리
 
 **사용법:**
@@ -79,7 +77,7 @@ function MyComponent() {
 
 ## 테스트 방법
 
-1. 백엔드 서버 실행 확인 (localhost:8080)
+1. 백엔드 서버 실행 확인
 2. 프론트엔드 개발 서버 실행: `npm run dev`
 3. 로그인/비회원 예매 모달 테스트
 
