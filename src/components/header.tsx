@@ -21,7 +21,7 @@ export default function Header() {
         <div className="flex items-center justify-between h-16">
           {/* 로고 */}
           <div className="flex items-center space-x-8">
-            <Link href="/" className="text-2xl font-bold text-red-600">
+            <Link href="/" className="text-2xl font-bold text-primary">
               CINEMA
             </Link>
           </div>
@@ -66,14 +66,14 @@ export default function Header() {
           </Link>
           <Link
             href="/booking"
-            className="flex items-center space-x-2 text-gray-700 hover:text-red-600"
+            className="flex items-center space-x-2 text-gray-700 hover:text-primary"
           >
             <Calendar className="w-4 h-4" />
             <span>예매</span>
           </Link>
           <Link
             href="/benefits"
-            className="flex items-center space-x-2 text-gray-700 hover:text-red-600"
+            className="flex items-center space-x-2 text-gray-700 hover:text-primary"
           >
             <Gift className="w-4 h-4" />
             <span>혜택</span>
