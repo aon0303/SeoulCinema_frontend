@@ -3,20 +3,17 @@
 import { Button } from "@/components/ui/button";
 import { User, LogIn, UserPlus, Film, Calendar, Gift } from "lucide-react";
 import Link from "next/link";
+import { useAuthStore } from "@/stores/authStore";
+import { useState } from "react";
+import LoginModal from "@/components/login-modal";
+import SignupModal from "@/components/signup-modal";
 
-interface HeaderProps {
-  isLoggedIn: boolean;
-  onLoginClick: () => void;
-  onSignupClick: () => void;
-  onLogout: () => void;
-}
-
-export default function Header({
-  isLoggedIn,
-  onLoginClick,
-  onSignupClick,
-  onLogout,
-}: HeaderProps) {
+export default function Header() {
+  const { user, logout } = useAuthStore();
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showSignupModal, setShowSignupModal] = useState(false);
+  
+  const isLoggedIn = !!user;
   return (
     <header className="bg-background shadow-sm border-b border-border">
       <div className="container mx-auto px-4">
@@ -33,24 +30,23 @@ export default function Header({
           <div className="flex items-center space-x-2 md:space-x-4">
             {isLoggedIn ? (
               <>
-                <Button variant="ghost" size="sm">
-                  <User className="w-4 h-4 mr-2" />
-                  마이페이지
-                </Button>
-                <Button variant="ghost" size="sm">
-                  고객센터
-                </Button>
-                <Button variant="ghost" size="sm" onClick={onLogout}>
+                <Button variant="ghost" size="sm" onClick={logout}>
                   로그아웃
                 </Button>
+                <Link href="/mypage">
+                  <Button variant="ghost" size="sm">
+                    <User className="w-4 h-4 mr-2" />
+                    마이페이지
+                  </Button>
+                </Link>
               </>
             ) : (
               <>
-                <Button variant="ghost" size="sm" onClick={onLoginClick}>
+                <Button variant="ghost" size="sm" onClick={() => setShowLoginModal(true)}>
                   <LogIn className="w-4 h-4 mr-2" />
                   로그인
                 </Button>
-                <Button variant="ghost" size="sm" onClick={onSignupClick}>
+                <Button variant="ghost" size="sm" onClick={() => setShowSignupModal(true)}>
                   <UserPlus className="w-4 h-4 mr-2" />
                   회원가입
                 </Button>
@@ -84,6 +80,28 @@ export default function Header({
           </Link>
         </nav>
       </div>
+
+      {/* 로그인 모달 */}
+      {showLoginModal && (
+        <LoginModal
+          onClose={() => setShowLoginModal(false)}
+          onSignupClick={() => {
+            setShowLoginModal(false);
+            setShowSignupModal(true);
+          }}
+        />
+      )}
+
+      {/* 회원가입 모달 */}
+      {showSignupModal && (
+        <SignupModal
+          onClose={() => setShowSignupModal(false)}
+          onLoginClick={() => {
+            setShowSignupModal(false);
+            setShowLoginModal(true);
+          }}
+        />
+      )}
     </header>
   );
 }
