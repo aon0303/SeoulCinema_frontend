@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin, Users } from "lucide-react";
 import type { Movie } from "@/types/movie/Movie";
-import type { Schedule } from "@/types/theater/Schedule;";
+import type { Schedule } from "@/types/theater/Schedule";
 
 interface AllMoviesScheduleProps {
   movies: Movie[];
@@ -59,7 +59,7 @@ export default function AllMoviesSchedule({
     return movies
       .map((movie) => {
         const movieShowTimes = dateShowTimes.filter(
-          (st) => st.movie.movieId === movie.movieId
+          (st) => st.movieId === movie.movieId
         );
         return {
           movie,
@@ -150,11 +150,11 @@ export default function AllMoviesSchedule({
                             <div className="flex items-center justify-between text-sm text-gray-600">
                               <div className="flex items-center space-x-1">
                                 <MapPin className="w-3 h-3" />
-                                <span>{schedule.theater.theaterName}</span>
+                                <span>{schedule.theaterName}</span>
                               </div>
                               <div className="flex items-center space-x-1">
                                 <Users className="w-3 h-3" />
-                                <span>{schedule.availableSeats}석</span>
+                                <span>{schedule.availableSeatCount}석</span>
                               </div>
                             </div>
                           </div>

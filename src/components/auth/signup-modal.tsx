@@ -12,6 +12,7 @@ import { SignupRequest } from "@/types/member/auth";
 
 interface SignupModalProps {
   onClose: () => void;
+  onSignup: (userData: any) => void;
   onLoginClick: () => void;
 }
 
@@ -43,23 +44,32 @@ export default function SignupModal({
 
   const checkUsernameDuplicate = async () => {
     if (!formData.customerInputId) {
-      setErrors((prev) => ({ ...prev, customerInputId: "아이디를 입력해주세요." }));
+      setErrors((prev) => ({
+        ...prev,
+        customerInputId: "아이디를 입력해주세요.",
+      }));
       return;
     }
 
     try {
       const response = await checkUsername(formData.customerInputId);
-      
+
       if (response.available) {
         setErrors((prev) => ({ ...prev, customerInputId: "" }));
         setIsUsernameChecked(true);
         alert("사용 가능한 아이디입니다.");
       } else {
-        setErrors((prev) => ({ ...prev, customerInputId: "이미 사용 중인 아이디입니다." }));
+        setErrors((prev) => ({
+          ...prev,
+          customerInputId: "이미 사용 중인 아이디입니다.",
+        }));
         setIsUsernameChecked(false);
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '아이디 중복 확인에 실패했습니다.';
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "아이디 중복 확인에 실패했습니다.";
       setErrors((prev) => ({ ...prev, customerInputId: errorMessage }));
       setIsUsernameChecked(false);
     }
@@ -68,10 +78,12 @@ export default function SignupModal({
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.customerInputId) newErrors.customerInputId = "아이디를 입력해주세요.";
+    if (!formData.customerInputId)
+      newErrors.customerInputId = "아이디를 입력해주세요.";
     else if (formData.customerInputId.length < 4)
       newErrors.customerInputId = "아이디는 4자 이상이어야 합니다.";
-    else if (!isUsernameChecked) newErrors.customerInputId = "아이디 중복 확인을 해주세요.";
+    else if (!isUsernameChecked)
+      newErrors.customerInputId = "아이디 중복 확인을 해주세요.";
 
     if (!formData.customerPw) newErrors.customerPw = "비밀번호를 입력해주세요.";
     else if (formData.customerPw.length < 8)
@@ -87,7 +99,7 @@ export default function SignupModal({
       newErrors.customerName = "이름은 2자 이상이어야 합니다.";
 
     if (!formData.birthDate) newErrors.birthDate = "생년월일을 입력해주세요.";
-    
+
     if (!formData.phone) newErrors.phone = "휴대폰 번호를 입력해주세요.";
     else if (!/^\d{3}-\d{4}-\d{4}$/.test(formData.phone))
       newErrors.phone = "올바른 휴대폰 번호 형식이 아닙니다. (010-0000-0000)";
@@ -113,12 +125,12 @@ export default function SignupModal({
       };
 
       await signup(signupData);
-      
+
       alert("회원가입이 완료되었습니다!");
       onClose();
-      
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '회원가입에 실패했습니다.';
+      const errorMessage =
+        error instanceof Error ? error.message : "회원가입에 실패했습니다.";
       setErrors({ submit: errorMessage });
     } finally {
       setIsLoading(false);
@@ -143,7 +155,9 @@ export default function SignupModal({
                 id="customerInputId"
                 type="text"
                 value={formData.customerInputId}
-                onChange={(e) => handleInputChange("customerInputId", e.target.value)}
+                onChange={(e) =>
+                  handleInputChange("customerInputId", e.target.value)
+                }
                 placeholder="아이디를 입력하세요 (4자 이상)"
                 className="flex-1"
                 disabled={isLoading}
@@ -158,7 +172,9 @@ export default function SignupModal({
               </Button>
             </div>
             {errors.customerInputId && (
-              <div className="text-red-500 text-sm mt-1">{errors.customerInputId}</div>
+              <div className="text-red-500 text-sm mt-1">
+                {errors.customerInputId}
+              </div>
             )}
           </div>
 
@@ -173,7 +189,9 @@ export default function SignupModal({
               disabled={isLoading}
             />
             {errors.customerPw && (
-              <div className="text-red-500 text-sm mt-1">{errors.customerPw}</div>
+              <div className="text-red-500 text-sm mt-1">
+                {errors.customerPw}
+              </div>
             )}
           </div>
 
@@ -202,12 +220,16 @@ export default function SignupModal({
               id="customerName"
               type="text"
               value={formData.customerName}
-              onChange={(e) => handleInputChange("customerName", e.target.value)}
+              onChange={(e) =>
+                handleInputChange("customerName", e.target.value)
+              }
               placeholder="이름을 입력하세요"
               disabled={isLoading}
             />
             {errors.customerName && (
-              <div className="text-red-500 text-sm mt-1">{errors.customerName}</div>
+              <div className="text-red-500 text-sm mt-1">
+                {errors.customerName}
+              </div>
             )}
           </div>
 
@@ -245,8 +267,6 @@ export default function SignupModal({
             )}
           </div>
 
-
-
           {errors.submit && (
             <div className="text-red-500 text-sm bg-red-50 p-3 rounded">
               {errors.submit}
@@ -254,7 +274,7 @@ export default function SignupModal({
           )}
 
           <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? '가입 중...' : '회원가입'}
+            {isLoading ? "가입 중..." : "회원가입"}
           </Button>
 
           <div className="text-center text-sm text-gray-600">

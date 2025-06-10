@@ -11,6 +11,7 @@ import { AuthRequest } from "@/types/member/auth";
 
 interface LoginModalProps {
   onClose: () => void;
+  onLogin: (email: string, password: string) => void;
   onSignupClick: () => void;
 }
 
@@ -20,18 +21,18 @@ export default function LoginModal({
 }: LoginModalProps) {
   const [formData, setFormData] = useState<AuthRequest>({
     customerInputId: "",
-    customerPw: ""
+    customerPw: "",
   });
   const [localError, setLocalError] = useState("");
-  
+
   const { login, isLoading, error, clearError } = useAuthStore();
 
   const handleInputChange = (field: keyof AuthRequest, value: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
-    
+
     // 입력 시 에러 클리어
     if (localError) setLocalError("");
     if (error) clearError();
@@ -52,7 +53,7 @@ export default function LoginModal({
       onClose();
     } catch (error) {
       // 에러는 스토어에서 처리됨
-      console.error('Login failed:', error);
+      console.error("Login failed:", error);
     }
   };
 
@@ -75,7 +76,9 @@ export default function LoginModal({
               id="customerInputId"
               type="text"
               value={formData.customerInputId}
-              onChange={(e) => handleInputChange("customerInputId", e.target.value)}
+              onChange={(e) =>
+                handleInputChange("customerInputId", e.target.value)
+              }
               placeholder="아이디를 입력하세요"
               required
               disabled={isLoading}
@@ -102,9 +105,11 @@ export default function LoginModal({
           <Button
             type="submit"
             className="w-full"
-            disabled={!formData.customerInputId || !formData.customerPw || isLoading}
+            disabled={
+              !formData.customerInputId || !formData.customerPw || isLoading
+            }
           >
-{isLoading ? '로그인 중...' : '로그인'}
+            {isLoading ? "로그인 중..." : "로그인"}
           </Button>
 
           <div className="text-center">
