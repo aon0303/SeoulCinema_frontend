@@ -1,80 +1,98 @@
 export type Schedule = {
   scheduleId: number;
-  movie: Movie;
-  theater: Theater;
-  scheduleDate: string; // ISO date
-  scheduleSequence: number;
-  scheduleStartTime: string; // ISO datetime
-  scheduleEndTime: string; // ISO datetime
-  availableSeats: number;
-  price: {
-    adult: 14000;
-    teen: 10000;
-    child: 5000;
-  };
-};
-
-export type Movie = {
   movieId: number;
-  viewRating: string;
-  movieName: string;
-  runningTime: number;
-  directorName: string;
-  movieDesc: string;
-  distributor: string;
-  imageUrl: string;
-  releaseDate: string;
-  endDate: string;
-  coo: string;
-  movieActors: MovieActor[];
-  reviews: Review[];
-};
-
-export type MovieActor = {
-  id: {
-    movieId: number;
-    actorId: number;
-  };
-  movie: string; // likely foreign key or placeholder
-  actor: Actor;
-};
-
-export type Actor = {
-  actorId: number;
-  actorName: string;
-  movieActors: string[]; // seems like it's only ID reference or links
-};
-
-export type Review = {
-  reviewId: number;
-  movie: string;
-  customer: Customer;
-  starRating: number;
-  contentDesc: string;
-  dateCreated: string;
-};
-
-export type Customer = {
-  customerId: number;
-  customerInputId: string;
-  customerPw: string;
-  customerName: string;
-  birthDate: string;
-  phone: string;
-  authority: string;
-  joinDate: string;
-  points: number;
-  level: Level;
-};
-
-export type Level = {
-  levelId: number;
-  levelName: string;
-  rewardRate: number;
-};
-
-export type Theater = {
   theaterId: number;
-  theaterName: string;
-  totalSeats: number;
+  theaterName: string; //이거 같이 가져오기
+  scheduleDate: string;
+  scheduleStartTime: string;
+  scheduleEndTime: string;
+  scheduleSequence: number;
+  availableSeatCount: number;
+  price: {
+    adult: number;
+    teen: number;
+    child: number;
+  };
 };
+export const sampleSchedules: Schedule[] = [
+  {
+    scheduleId: 1,
+    movieId: 1,
+    theaterId: 1,
+    theaterName: "1관",
+    scheduleDate: "2024-01-20",
+    scheduleStartTime: "2024-01-20T10:30:00",
+    scheduleEndTime: "2024-01-20T13:02:00", // 148분 러닝타임
+    scheduleSequence: 1,
+    availableSeatCount: 177,
+    price: {
+      adult: 15000,
+      teen: 12000,
+      child: 10000,
+    },
+  },
+  {
+    scheduleId: 2,
+    movieId: 2,
+    theaterId: 2,
+    theaterName: "2관",
+    scheduleDate: "2024-01-20",
+    scheduleStartTime: "2024-01-20T13:30:00",
+    scheduleEndTime: "2024-01-20T15:38:00", // 128분
+    scheduleSequence: 2,
+    availableSeatCount: 198,
+    price: {
+      adult: 15000,
+      teen: 12000,
+      child: 10000,
+    },
+  },
+  {
+    scheduleId: 3,
+    movieId: 3,
+    theaterId: 1,
+    theaterName: "1관",
+    scheduleDate: "2024-01-20",
+    scheduleStartTime: "2024-01-20T16:00:00",
+    scheduleEndTime: "2024-01-20T18:12:00", // 132분
+    scheduleSequence: 3,
+    availableSeatCount: 172,
+    price: {
+      adult: 15000,
+      teen: 12000,
+      child: 10000,
+    },
+  },
+  {
+    scheduleId: 4,
+    movieId: 4,
+    theaterId: 3,
+    theaterName: "3관",
+    scheduleDate: "2024-01-20",
+    scheduleStartTime: "2024-01-20T18:30:00",
+    scheduleEndTime: "2024-01-20T21:31:00", // 181분
+    scheduleSequence: 4,
+    availableSeatCount: 243,
+    price: {
+      adult: 15000,
+      teen: 12000,
+      child: 10000,
+    },
+  },
+  {
+    scheduleId: 5,
+    movieId: 5,
+    theaterId: 2,
+    theaterName: "2관",
+    scheduleDate: "2024-01-20",
+    scheduleStartTime: "2024-01-20T22:00:00",
+    scheduleEndTime: "2024-01-20T23:48:00", // 108분
+    scheduleSequence: 5,
+    availableSeatCount: 195,
+    price: {
+      adult: 15000,
+      teen: 12000,
+      child: 10000,
+    },
+  },
+];

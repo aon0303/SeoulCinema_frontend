@@ -136,9 +136,14 @@ export default function PaymentPage({
               <div className="space-y-1 text-sm text-gray-600">
                 <div>
                   {schedule.scheduleDate} {schedule.scheduleStartTime} |{" "}
-                  {schedule.theater.theaterName}
+                  {schedule.theaterName}
                 </div>
-                <div>좌석: {selectedSeats.map((s) => s.seatId).join(", ")}</div>
+                <div>
+                  좌석:{" "}
+                  {selectedSeats
+                    .map((s) => `${s.rowNumber}행 ${s.columnNumber}열`)
+                    .join(", ")}
+                </div>
                 <div>
                   인원: 일반 {ticketCounts.adult}명, 청소년 {ticketCounts.teen}
                   명, 어린이 {ticketCounts.child}명
