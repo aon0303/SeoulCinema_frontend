@@ -132,10 +132,43 @@ export const saveToken = (token: string): void => {
   }
 };
 
+// 관리자 토큰 저장 (일반 사용자 토큰과 구분)
+export const saveAdminToken = (token: string): void => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('admin_token', token);
+  }
+};
+
+// 관리자 토큰 가져오기
+export const getAdminToken = (): string | null => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('admin_token');
+  }
+  return null;
+};
+
+// 관리자 토큰 제거
+export const removeAdminToken = (): void => {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('admin_token');
+  }
+};
+
+// 관리자 권한 확인
+export const isAdmin = (): boolean => {
+  if (typeof window !== 'undefined') {
+    const user = getUser();
+    const adminToken = getAdminToken();
+    return !!(user?.authority === 'ADMIN' && adminToken);
+  }
+  return false;
+};
+
 // 토큰 제거
 export const removeToken = (): void => {
   if (typeof window !== 'undefined') {
     localStorage.removeItem('token');
+    localStorage.removeItem('admin_token'); // 관리자 토큰도 함께 제거
     localStorage.removeItem('user');
   }
 };

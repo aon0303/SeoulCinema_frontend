@@ -7,7 +7,7 @@ import {
   WatchedMovie,
 } from '@/types/member/profile';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
 // API 요청 헬퍼 함수
 async function apiRequest<T>(

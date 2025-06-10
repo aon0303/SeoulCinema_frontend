@@ -8,7 +8,10 @@ import {
   removeToken, 
   saveUser, 
   getUser, 
-  isLoggedIn as checkLoggedIn 
+  isLoggedIn as checkLoggedIn,
+  saveAdminToken,
+  getAdminToken,
+  isAdmin as checkIsAdmin
 } from "@/lib/api/auth";
 import { AuthRequest, GuestLoginRequest } from "@/types/member/auth";
 
@@ -19,11 +22,12 @@ interface AuthStore {
   error: string | null;
   
   // Actions
-  login: (data: AuthRequest) => Promise<void>;
+  login: (data: AuthRequest) => Promise<{ isAdmin: boolean }>;
   guestLogin: (data: GuestLoginRequest) => Promise<void>;
   logout: () => void;
   checkAuthStatus: () => void;
   clearError: () => void;
+  isAdmin: () => boolean;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -47,13 +51,26 @@ export const useAuthStore = create<AuthStore>()(
             token: response.token
           };
           
-          // 토큰과 사용자 정보 저장
-          saveToken(response.token);
-          saveUser({
-            customerInputId: response.customerInputId,
-            customerName: response.customerName,
-            authority: response.authority
-          });
+          // 관리자 권한 확인
+          const isAdminUser = response.authority === 'ADMIN';
+          
+          if (isAdminUser) {
+            // 관리자 토큰 저장
+            saveAdminToken(response.token);
+            saveUser({
+              customerInputId: response.customerInputId,
+              customerName: response.customerName,
+              authority: response.authority
+            });
+          } else {
+            // 일반 사용자 토큰 저장
+            saveToken(response.token);
+            saveUser({
+              customerInputId: response.customerInputId,
+              customerName: response.customerName,
+              authority: response.authority
+            });
+          }
           
           set({ 
             user, 
@@ -61,6 +78,8 @@ export const useAuthStore = create<AuthStore>()(
             isLoading: false,
             error: null 
           });
+          
+          return { isAdmin: isAdminUser };
           
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : '로그인에 실패했습니다.';
@@ -149,6 +168,11 @@ export const useAuthStore = create<AuthStore>()(
 
       clearError: () => {
         set({ error: null });
+      },
+
+      isAdmin: () => {
+        const adminToken = getAdminToken();
+        return !!adminToken;
       }
     }),
     {

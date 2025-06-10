@@ -105,7 +105,7 @@ export default function PaymentPage({
 
     // 결제 처리 로직
     console.log("결제 처리:", {
-      movie: movie.title,
+              movie: movie.movieName,
       schedule,
       seats: selectedSeats.map((s) => s.seatId),
       totalPrice: finalPrice,
@@ -128,11 +128,11 @@ export default function PaymentPage({
           <div className="flex items-start space-x-4">
             <img
               src={movie.imageUrl || "/placeholder.svg"}
-              alt={movie.title}
+              alt={movie.movieName}
               className="w-20 h-28 object-cover rounded"
             />
             <div className="flex-1">
-              <h3 className="font-semibold text-lg mb-2">{movie.title}</h3>
+              <h3 className="font-semibold text-lg mb-2">{movie.movieName}</h3>
               <div className="space-y-1 text-sm text-gray-600">
                 <div>
                   {schedule.scheduleDate} {schedule.scheduleStartTime} |{" "}

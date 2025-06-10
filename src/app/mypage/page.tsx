@@ -37,7 +37,7 @@ interface Booking {
 // 관람 영화 타입
 interface WatchedMovie {
   id: number;
-  title: string;
+  movieName: string;
   poster: string;
   watchDate: string;
   rating: number;
@@ -188,7 +188,7 @@ export default function MyPage() {
       // API 데이터를 UI 형식에 맞게 변환
       const transformedWatched: WatchedMovie[] = watchedData.map((movie) => ({
         id: movie.movieId,
-        title: movie.title,
+        movieName: movie.movieName,
         poster: movie.poster,
         watchDate: movie.watchDate,
         rating: 0, // API에서 제공하지 않음, 리뷰에서 가져와야 함
@@ -668,7 +668,7 @@ export default function MyPage() {
                     <div className="relative">
                       <img
                         src={movie.poster || "/placeholder.svg"}
-                        alt={movie.title}
+                        alt={movie.movieName}
                         className="w-full h-64 object-cover"
                       />
                       <div className="absolute top-2 right-2">
@@ -678,7 +678,7 @@ export default function MyPage() {
                       </div>
                     </div>
                     <CardContent className="p-4">
-                      <h3 className="font-semibold mb-2 line-clamp-2">{movie.title}</h3>
+                      <h3 className="font-semibold mb-2 line-clamp-2">{movie.movieName}</h3>
                       <div className="flex justify-center mb-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star

@@ -23,7 +23,7 @@ export default function SearchBar({
   useEffect(() => {
     if (searchQuery.trim()) {
       const filtered = movies.filter((movie) =>
-        movie.title.toLowerCase().includes(searchQuery.toLowerCase())
+        movie.movieName.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setSuggestions(filtered.slice(0, 5));
       setShowSuggestions(true);
@@ -34,7 +34,7 @@ export default function SearchBar({
   }, [searchQuery, movies]);
 
   const handleSuggestionClick = (movie: Movie) => {
-    onSearchChange(movie.title);
+            onSearchChange(movie.movieName);
     setShowSuggestions(false);
   };
 
@@ -64,11 +64,11 @@ export default function SearchBar({
               <div className="flex items-center space-x-3">
                 <img
                   src={movie.imageUrl || "/placeholder.svg"}
-                  alt={movie.title}
+                  alt={movie.movieName}
                   className="w-10 h-14 object-cover rounded"
                 />
                 <div>
-                  <div className="font-medium">{movie.title}</div>
+                  <div className="font-medium">{movie.movieName}</div>
                   <div className="text-sm text-gray-500">
                     {movie.releaseDate} • {movie.genres.join(", ")}
                   </div>

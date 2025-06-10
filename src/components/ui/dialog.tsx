@@ -2,6 +2,8 @@ import React, { ReactNode, useState, createContext, useContext, isValidElement, 
 
 interface DialogProps {
   children: ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 interface DialogTriggerProps {
@@ -35,8 +37,17 @@ const DialogContext = createContext<{
   setOpen: () => {},
 })
 
-export function Dialog({ children }: DialogProps) {
-  const [open, setOpen] = useState(false)
+export function Dialog({ children, open: controlledOpen, onOpenChange }: DialogProps) {
+  const [internalOpen, setInternalOpen] = useState(false)
+  
+  const open = controlledOpen !== undefined ? controlledOpen : internalOpen
+  const setOpen = (newOpen: boolean) => {
+    if (onOpenChange) {
+      onOpenChange(newOpen)
+    } else {
+      setInternalOpen(newOpen)
+    }
+  }
   
   return (
     <DialogContext.Provider value={{ open, setOpen }}>

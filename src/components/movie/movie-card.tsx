@@ -22,7 +22,7 @@ export default function MovieCard({
       <div className="relative">
         <img
           src={movie.imageUrl || "/placeholder.svg"}
-          alt={movie.title}
+          alt={movie.movieName}
           className="w-full h-80 object-cover cursor-pointer"
           onClick={() => onMovieClick(movie)}
         />
@@ -47,7 +47,7 @@ export default function MovieCard({
           className="font-semibold text-lg mb-2 cursor-pointer hover:text-red-600 line-clamp-2"
           onClick={() => onMovieClick(movie)}
         >
-          {movie.title}
+          {movie.movieName}
         </h3>
         <p className="text-gray-600 text-sm mb-1">
           개봉일: {movie.releaseDate}
