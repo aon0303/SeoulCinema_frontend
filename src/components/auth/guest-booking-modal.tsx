@@ -7,28 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { X } from "lucide-react";
-import type { Movie } from "@/types/movie/Movie";
 import { guestSignup } from "@/lib/api/auth";
 import { GuestSignupRequest } from "@/types/member/auth";
 
 interface GuestBookingModalProps {
-  movie: Movie;
   onClose: () => void;
   onGuestBooking: (guestData: any) => void;
+  onLoginClick: () => void;
+  onGuestBookingCheckClick: () => void;
 }
 
 export default function GuestBookingModal({
-  movie,
   onClose,
   onGuestBooking,
+  onLoginClick,
+  onGuestBookingCheckClick,
 }: GuestBookingModalProps) {
   const [formData, setFormData] = useState({
     customerName: "",
@@ -50,15 +44,18 @@ export default function GuestBookingModal({
 
   // 전화번호 포맷팅 함수
   const formatPhoneNumber = (value: string) => {
-    const phoneNumber = value.replace(/[^0-9]/g, '');
+    const phoneNumber = value.replace(/[^0-9]/g, "");
     let formattedPhone = phoneNumber;
-    
+
     if (phoneNumber.length > 3 && phoneNumber.length <= 7) {
       formattedPhone = `${phoneNumber.slice(0, 3)}-${phoneNumber.slice(3)}`;
     } else if (phoneNumber.length > 7) {
-      formattedPhone = `${phoneNumber.slice(0, 3)}-${phoneNumber.slice(3, 7)}-${phoneNumber.slice(7, 11)}`;
+      formattedPhone = `${phoneNumber.slice(0, 3)}-${phoneNumber.slice(
+        3,
+        7
+      )}-${phoneNumber.slice(7, 11)}`;
     }
-    
+
     return formattedPhone;
   };
 
@@ -81,7 +78,8 @@ export default function GuestBookingModal({
       formData.birthDate.length !== 8 ||
       !/^\d{8}$/.test(formData.birthDate)
     ) {
-      newErrors.birthDate = "생년월일은 8자리 숫자로 입력해주세요. (예: 19900101)";
+      newErrors.birthDate =
+        "생년월일은 8자리 숫자로 입력해주세요. (예: 19900101)";
     }
 
     if (!formData.phone) {
@@ -92,7 +90,10 @@ export default function GuestBookingModal({
 
     if (!formData.customerPw) {
       newErrors.customerPw = "비밀번호를 입력해주세요.";
-    } else if (formData.customerPw.length < 4 || formData.customerPw.length > 6) {
+    } else if (
+      formData.customerPw.length < 4 ||
+      formData.customerPw.length > 6
+    ) {
       newErrors.customerPw = "비밀번호는 4-6자리 숫자여야 합니다.";
     } else if (!/^\d+$/.test(formData.customerPw)) {
       newErrors.customerPw = "비밀번호는 숫자만 입력 가능합니다.";
@@ -119,21 +120,21 @@ export default function GuestBookingModal({
       // 백엔드 비회원 가입 API 호출
       const guestData: GuestSignupRequest = {
         customerName: formData.customerName,
-        birthDate: `${formData.birthDate.slice(0, 4)}-${formData.birthDate.slice(4, 6)}-${formData.birthDate.slice(6, 8)}`,
+        birthDate: `${formData.birthDate.slice(
+          0,
+          4
+        )}-${formData.birthDate.slice(4, 6)}-${formData.birthDate.slice(6, 8)}`,
         phone: formData.phone,
-        customerPw: formData.customerPw
+        customerPw: formData.customerPw,
       };
 
       const response = await guestSignup(guestData);
-      
-      // 성공 시 예매 진행
-      onGuestBooking({ 
-        ...response, 
-        movieId: movie.movieId 
-      });
-      
+
+      // 여기서 onGuestBooking 호출!
+      onGuestBooking(guestData);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '비회원 등록에 실패했습니다.';
+      const errorMessage =
+        error instanceof Error ? error.message : "비회원 등록에 실패했습니다.";
       setErrors({ submit: errorMessage });
     } finally {
       setIsLoading(false);
@@ -151,41 +152,7 @@ export default function GuestBookingModal({
         </div>
 
         <div className="p-6">
-          <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-            <h3 className="font-medium mb-2">예매 영화</h3>
-            <div className="flex items-center space-x-3">
-              <img
-                src={movie.imageUrl || "/placeholder.svg"}
-                alt={movie.title}
-                className="w-12 h-16 object-cover rounded"
-              />
-              <div>
-                <div className="font-medium">{movie.title}</div>
-                <div className="text-sm text-gray-500">
-                  {movie.viewRating} • {movie.runningTime}분
-                </div>
-              </div>
-            </div>
-          </div>
-
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* 개인정보 동의 */}
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="agreement"
-                  checked={agreed}
-                  onCheckedChange={(checked: boolean) => setAgreed(checked === true)}
-                />
-                <Label htmlFor="agreement" className="text-sm">
-                  개인정보 수집 및 이용에 동의합니다 (필수)
-                </Label>
-              </div>
-              {errors.agreement && (
-                <div className="text-red-500 text-sm">{errors.agreement}</div>
-              )}
-            </div>
-
             {/* 이름 */}
             <div>
               <Label htmlFor="customerName">이름 *</Label>
@@ -193,7 +160,9 @@ export default function GuestBookingModal({
                 id="customerName"
                 type="text"
                 value={formData.customerName}
-                onChange={(e) => handleInputChange("customerName", e.target.value)}
+                onChange={(e) =>
+                  handleInputChange("customerName", e.target.value)
+                }
                 placeholder="이름을 입력하세요"
                 disabled={isLoading}
               />
@@ -235,7 +204,9 @@ export default function GuestBookingModal({
                 id="phone"
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => handleInputChange("phone", formatPhoneNumber(e.target.value))}
+                onChange={(e) =>
+                  handleInputChange("phone", formatPhoneNumber(e.target.value))
+                }
                 placeholder="010-1234-5678"
                 maxLength={13}
                 disabled={isLoading}
@@ -255,7 +226,12 @@ export default function GuestBookingModal({
                 id="customerPw"
                 type="password"
                 value={formData.customerPw}
-                onChange={(e) => handleInputChange("customerPw", e.target.value.replace(/\D/g, "").slice(0, 6))}
+                onChange={(e) =>
+                  handleInputChange(
+                    "customerPw",
+                    e.target.value.replace(/\D/g, "").slice(0, 6)
+                  )
+                }
                 placeholder="4-6자리 숫자"
                 maxLength={6}
                 disabled={isLoading}
@@ -278,7 +254,10 @@ export default function GuestBookingModal({
                 type="password"
                 value={formData.confirmPassword}
                 onChange={(e) =>
-                  handleInputChange("confirmPassword", e.target.value.replace(/\D/g, "").slice(0, 6))
+                  handleInputChange(
+                    "confirmPassword",
+                    e.target.value.replace(/\D/g, "").slice(0, 6)
+                  )
                 }
                 placeholder="비밀번호를 다시 입력하세요"
                 maxLength={6}
@@ -297,9 +276,55 @@ export default function GuestBookingModal({
               </div>
             )}
 
+            {/* 개인정보 동의 */}
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="agreement"
+                  checked={agreed}
+                  onCheckedChange={(checked: boolean) =>
+                    setAgreed(checked === true)
+                  }
+                />
+                <Label htmlFor="agreement" className="text-sm">
+                  개인정보 수집 및 이용에 동의합니다 (필수)
+                </Label>
+              </div>
+              {errors.agreement && (
+                <div className="text-red-500 text-sm">{errors.agreement}</div>
+              )}
+            </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? '등록 중...' : '비회원 등록하고 예매하기'}
+              {isLoading ? "등록 중..." : "비회원 등록하고 예매하기"}
             </Button>
+
+            {/* 다른 옵션들 */}
+            <div className="space-y-2 mt-4 pt-4 border-t">
+              <p className="text-center text-sm text-muted-foreground">
+                이미 회원이신가요?{" "}
+                <Button
+                  variant="link"
+                  size="sm"
+                  type="button"
+                  onClick={onLoginClick}
+                  className="text-primary"
+                >
+                  로그인
+                </Button>
+              </p>
+              <p className="text-center text-sm text-muted-foreground">
+                비회원 예매를 확인하시겠습니까?{" "}
+                <Button
+                  variant="link"
+                  size="sm"
+                  type="button"
+                  onClick={onGuestBookingCheckClick}
+                  className="text-primary"
+                >
+                  비회원 예매확인
+                </Button>
+              </p>
+            </div>
           </form>
         </div>
       </div>

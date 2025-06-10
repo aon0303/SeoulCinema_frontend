@@ -16,9 +16,8 @@ export default function RootLayout({
       </head>
       <body className="bg-gray-50 text-foreground antialiased">
         <Header />
-        <main className="min-h-screen">
-          {children}
-        </main>
+
+        <main className="min-h-screen">{children}</main>
       </body>
     </html>
   );

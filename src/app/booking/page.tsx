@@ -1,19 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Header from "@/components/layout/header";
+
 import AllMoviesSchedule from "@/components/movie/all-movies-schedule";
 import SeatSelection from "@/components/booking/seat-selection";
 import PaymentPage from "@/components/booking/payment-page";
+import LoginModal from "@/components/auth/login-modal";
+import SignupModal from "@/components/auth/signup-modal";
+import GuestBookingModal from "@/components/auth/guest-booking-modal";
+import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal";
 import type { Movie } from "@/types/movie/Movie";
 import type { Schedule } from "@/types/theater/Schedule";
 import type { Seat } from "@/types/theater/Seat";
-import LoginModal from "@/components/auth/login-modal";
-import SignupModal from "@/components/auth/signup-modal";
 import { sampleSchedules } from "@/types/theater/Schedule";
 import { sampleMovies } from "@/types/movie/Movie";
 
-// 샘플 좌석 데이터 생성
 const generateSeats = (totalSeats: number): Seat[] => {
   const seats: Seat[] = [];
   const rows = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
@@ -55,6 +56,9 @@ export default function BookingPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
+  const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
+  const [showGuestBookingCheckModal, setShowGuestBookingCheckModal] =
+    useState(false);
 
   useEffect(() => {
     if (selectedShowTime) {
@@ -117,6 +121,16 @@ export default function BookingPage() {
     console.log("회원가입 시도:", userData);
     setShowSignupModal(false);
     setShowLoginModal(true);
+  };
+
+  const handleGuestBooking = (guestData: any) => {
+    console.log("비회원 예매:", guestData);
+    setShowGuestBookingModal(false);
+  };
+
+  const handleGuestBookingCheck = (guestData: any) => {
+    console.log("비회원 예매 확인:", guestData);
+    setShowGuestBookingCheckModal(false);
   };
 
   return (
@@ -194,6 +208,10 @@ export default function BookingPage() {
             onConfirm={handleSeatConfirm}
             onBack={handleBackToDateTime}
             onSeatClick={handleSeatClick}
+            isLoggedIn={isLoggedIn}
+            onShowLoginModal={() => {
+              setShowLoginModal(true);
+            }}
           />
         )}
 
@@ -208,6 +226,8 @@ export default function BookingPage() {
             onBack={handleBackToSeats}
           />
         )}
+
+        {/* 모달들 */}
         {showLoginModal && (
           <LoginModal
             onClose={() => setShowLoginModal(false)}
@@ -215,6 +235,14 @@ export default function BookingPage() {
             onSignupClick={() => {
               setShowLoginModal(false);
               setShowSignupModal(true);
+            }}
+            onGuestBookingClick={() => {
+              setShowLoginModal(false);
+              setShowGuestBookingModal(true);
+            }}
+            onGuestBookingCheckClick={() => {
+              setShowLoginModal(false);
+              setShowGuestBookingCheckModal(true);
             }}
           />
         )}
@@ -226,6 +254,36 @@ export default function BookingPage() {
             onLoginClick={() => {
               setShowSignupModal(false);
               setShowLoginModal(true);
+            }}
+          />
+        )}
+
+        {showGuestBookingModal && (
+          <GuestBookingModal
+            onClose={() => setShowGuestBookingModal(false)}
+            onGuestBooking={handleGuestBooking}
+            onLoginClick={() => {
+              setShowGuestBookingModal(false);
+              setShowLoginModal(true);
+            }}
+            onGuestBookingCheckClick={() => {
+              setShowGuestBookingModal(false);
+              setShowGuestBookingCheckModal(true);
+            }}
+          />
+        )}
+
+        {showGuestBookingCheckModal && (
+          <GuestBookingCheckModal
+            onClose={() => setShowGuestBookingCheckModal(false)}
+            onGuestBookingCheck={handleGuestBookingCheck}
+            onLoginClick={() => {
+              setShowGuestBookingCheckModal(false);
+              setShowLoginModal(true);
+            }}
+            onGuestBookingClick={() => {
+              setShowGuestBookingCheckModal(false);
+              setShowGuestBookingModal(true);
             }}
           />
         )}
