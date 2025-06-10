@@ -19,6 +19,8 @@ interface SeatSelectionProps {
   ) => void;
   onBack: () => void;
   onSeatClick: (clickedSeat: Seat) => void;
+  isLoggedIn: boolean;
+  onShowLoginModal: () => void;
 }
 
 export default function SeatSelection({
@@ -27,6 +29,8 @@ export default function SeatSelection({
   seats,
   onConfirm,
   onBack,
+  isLoggedIn,
+  onShowLoginModal,
 }: SeatSelectionProps) {
   const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
   const [ticketCounts, setTicketCounts] = useState({
@@ -95,6 +99,18 @@ export default function SeatSelection({
   const handleConfirm = () => {
     if (selectedSeats.length !== totalTickets) {
       alert(`${totalTickets}개의 좌석을 선택해주세요.`);
+      return;
+    }
+
+    if (!isLoggedIn) {
+      const goLogin = window.confirm(
+        "로그인이 필요한 서비스입니다. 로그인 하시겠습니까?"
+      );
+
+      if (goLogin) {
+        console.log("onShowLoginModal 호출됨");
+        onShowLoginModal();
+      }
       return;
     }
 

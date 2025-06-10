@@ -7,12 +7,17 @@ import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
 import LoginModal from "@/components/auth/login-modal";
 import SignupModal from "@/components/auth/signup-modal";
+import GuestBookingModal from "@/components/auth/guest-booking-modal";
+import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal";
 
 export default function Header() {
   const { user, logout } = useAuthStore();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
-  
+  const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
+  const [showGuestBookingCheckModal, setShowGuestBookingCheckModal] =
+    useState(false);
+
   const isLoggedIn = !!user;
   return (
     <header className="bg-background shadow-sm border-b border-border">
@@ -42,11 +47,19 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Button variant="ghost" size="sm" onClick={() => setShowLoginModal(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowLoginModal(true)}
+                >
                   <LogIn className="w-4 h-4 mr-2" />
                   로그인
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowSignupModal(true)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowSignupModal(true)}
+                >
                   <UserPlus className="w-4 h-4 mr-2" />
                   회원가입
                 </Button>
@@ -85,9 +98,18 @@ export default function Header() {
       {showLoginModal && (
         <LoginModal
           onClose={() => setShowLoginModal(false)}
+          onLogin={() => {}}
           onSignupClick={() => {
             setShowLoginModal(false);
             setShowSignupModal(true);
+          }}
+          onGuestBookingClick={() => {
+            setShowLoginModal(false);
+            setShowGuestBookingModal(true);
+          }}
+          onGuestBookingCheckClick={() => {
+            setShowLoginModal(false);
+            setShowGuestBookingCheckModal(true);
           }}
         />
       )}
@@ -96,9 +118,44 @@ export default function Header() {
       {showSignupModal && (
         <SignupModal
           onClose={() => setShowSignupModal(false)}
+          onSignup={() => {}}
           onLoginClick={() => {
             setShowSignupModal(false);
             setShowLoginModal(true);
+          }}
+        />
+      )}
+      {showGuestBookingModal && (
+        <GuestBookingModal
+          onClose={() => setShowGuestBookingModal(false)}
+          onGuestBooking={() => {
+            console.log("비회원 예매");
+            setShowGuestBookingModal(false);
+          }}
+          onLoginClick={() => {
+            setShowGuestBookingModal(false);
+            setShowLoginModal(true);
+          }}
+          onGuestBookingCheckClick={() => {
+            setShowGuestBookingModal(false);
+            setShowGuestBookingCheckModal(true);
+          }}
+        />
+      )}
+      {showGuestBookingCheckModal && (
+        <GuestBookingCheckModal
+          onClose={() => setShowGuestBookingCheckModal(false)}
+          onGuestBookingCheck={() => {
+            console.log("비회원 예매 확인 완료");
+            setShowGuestBookingCheckModal(false);
+          }}
+          onLoginClick={() => {
+            setShowGuestBookingCheckModal(false);
+            setShowLoginModal(true);
+          }}
+          onGuestBookingClick={() => {
+            setShowGuestBookingCheckModal(false);
+            setShowGuestBookingModal(true);
           }}
         />
       )}

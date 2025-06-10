@@ -13,11 +13,15 @@ interface LoginModalProps {
   onClose: () => void;
   onLogin: (email: string, password: string) => void;
   onSignupClick: () => void;
+  onGuestBookingClick: () => void;
+  onGuestBookingCheckClick: () => void;
 }
 
 export default function LoginModal({
   onClose,
   onSignupClick,
+  onGuestBookingClick,
+  onGuestBookingCheckClick,
 }: LoginModalProps) {
   const [formData, setFormData] = useState<AuthRequest>({
     customerInputId: "",
@@ -112,24 +116,50 @@ export default function LoginModal({
             {isLoading ? "로그인 중..." : "로그인"}
           </Button>
 
-          <div className="text-center">
-            <Button variant="link" size="sm" type="button">
-              비밀번호 찾기
-            </Button>
+          <div className="space-y-1">
+            <p className="text-center text-sm text-muted-foreground ">
+              아직 회원이 아니신가요?{" "}
+              <Button
+                variant="link"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  console.log("회원가입");
+                  onSignupClick();
+                }}
+                className="text-primary"
+              >
+                회원가입
+              </Button>
+            </p>
+            <p className="text-center text-sm text-muted-foreground">
+              비회원으로 예매하시겠습니까?{" "}
+              <Button
+                variant="link"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  console.log("비회원 예매1");
+                  onGuestBookingClick();
+                }}
+                className="text-primary"
+              >
+                비회원 예매
+              </Button>
+            </p>
+            <p className="text-center text-sm text-muted-foreground">
+              비회원 예매를 확인하시겠습니까?{" "}
+              <Button
+                variant="link"
+                size="sm"
+                type="button"
+                onClick={onGuestBookingCheckClick}
+                className="text-primary"
+              >
+                비회원 예매확인
+              </Button>
+            </p>
           </div>
-
-          <p className="text-center text-sm text-muted-foreground">
-            아직 회원이 아니신가요?{" "}
-            <Button
-              variant="link"
-              size="sm"
-              type="button"
-              onClick={onSignupClick}
-              className="text-primary"
-            >
-              회원가입
-            </Button>
-          </p>
         </form>
       </div>
     </div>
