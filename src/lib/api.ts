@@ -198,6 +198,18 @@ export const userApi = {
   // 모든 사용자 조회
   getAllUsers: () => apiCall('/admin/users'),
   
+  // 사용자 정보 수정
+  updateUser: (customerInputId: string, userData: any) => apiCall(`/admin/users/${customerInputId}`, {
+    method: 'PUT',
+    body: JSON.stringify(userData),
+  }),
+  
+  // 사용자 등급 직접 변경 (관리자용)
+  updateUserLevelDirect: (customerInputId: string, levelId: number) => 
+    apiCall(`/admin/users/${customerInputId}/level?levelId=${levelId}`, {
+      method: 'PUT',
+    }),
+  
   // 특정 사용자에게 쿠폰 발급
   issueCouponToUser: (customerInputId: string, couponId: number) => 
     apiCall(`/admin/issue-coupon/${customerInputId}/${couponId}`, {
@@ -214,11 +226,34 @@ export const userApi = {
   getUserCoupons: (customerInputId: string) =>
     apiCall(`/admin/customer-coupons/${customerInputId}`),
   
-  // 사용자 등급 업데이트 (관리자용)
+  // 사용자 등급 업데이트 (기존 방식 - 티켓 수 기반)
   updateUserLevel: (customerInputId: string, ticketCount: number) =>
     apiCall(`/level/update/${customerInputId}?ticketCount=${ticketCount}`, {
       method: 'POST',
     }),
+};
+
+// 등급 관리 API
+export const levelApi = {
+  // 모든 등급 조회
+  getAllLevels: () => apiCall('/admin/client-levels'),
+  
+  // 등급 생성
+  createLevel: (levelData: any) => apiCall('/admin/client-levels', {
+    method: 'POST',
+    body: JSON.stringify(levelData),
+  }),
+  
+  // 등급 수정
+  updateLevel: (levelId: number, levelData: any) => apiCall(`/admin/client-levels/${levelId}`, {
+    method: 'PUT',
+    body: JSON.stringify(levelData),
+  }),
+  
+  // 등급 삭제
+  deleteLevel: (levelId: number) => apiCall(`/admin/client-levels/${levelId}`, {
+    method: 'DELETE',
+  }),
 };
 
 // 대시보드 통계 API (백엔드에 통계 API가 있다면 사용)

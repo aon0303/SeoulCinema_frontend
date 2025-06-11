@@ -59,7 +59,7 @@ export interface Booking {
 // 관람 완료 영화 타입 (무비로그)
 export interface WatchedMovie {
   movieId: number;
-  title: string;
+  movieName: string;
   poster: string;
   watchDate: string;
   theater: string;

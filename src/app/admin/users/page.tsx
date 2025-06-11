@@ -8,51 +8,65 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Search, Eye, Edit, Trash2, UserPlus, Gift, Send, Users } from "lucide-react"
+import { Search, Eye, Edit, Trash2, UserPlus, Gift, Send, Users, Loader2, AlertCircle } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { userApi, couponApi } from "@/lib/api"
+import { userApi, couponApi, levelApi } from "@/lib/api"
 
+// 백엔드 CustomerResponse 구조와 정확히 일치하는 인터페이스
 interface User {
-  id: string
+  customerId: number
   customerInputId: string
   customerName: string
-  email?: string
   phone: string
-  birthDate: string
-  grade: string
+  birthDate: string // ISO 날짜 문자열 (LocalDate -> String 변환)
+  joinDate: string // ISO 날짜 문자열
+  authority: string // "A" (Admin), "M" (Member), "G" (Guest)
   points: number
-  joinDate: string
-  totalSpent?: number
-  movieCount?: number
-  status: string
-  lastLogin?: string
+  level: {
+    levelId: number
+    levelName: string
+  } | null
 }
 
 interface Coupon {
   couponId: number
   couponName: string
-  couponValue: string
-  status: string
+  couponDescription?: string
+  startDate?: string
+  endDate?: string
 }
+
+interface Level {
+  levelId: number
+  levelName: string
+  rewardRate: number // Double 타입이 number로 매핑됨
+}
+
+
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(false)
+  const [actionLoading, setActionLoading] = useState<string | null>(null) // 특정 액션 로딩 상태
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedGrade, setSelectedGrade] = useState("전체")
-  const [selectedStatus, setSelectedStatus] = useState("전체")
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isIssueCouponDialogOpen, setIsIssueCouponDialogOpen] = useState(false)
   const [selectedUserForCoupon, setSelectedUserForCoupon] = useState<User | null>(null)
   const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>([])
+  const [availableLevels, setAvailableLevels] = useState<Level[]>([])
   const [selectedCouponId, setSelectedCouponId] = useState<string>("")
   const [couponQuantity, setCouponQuantity] = useState(1)
-  const [couponMessage, setCouponMessage] = useState("")
 
-  const grades = ["전체", "일반", "실버", "골드", "VIP"]
-  const statuses = ["전체", "활성", "비활성", "정지"]
+  const [editForm, setEditForm] = useState({
+    customerName: "",
+    phone: "",
+    birthDate: "",
+  })
 
   // 사용자 목록 로드
   const loadUsers = async () => {
@@ -60,26 +74,22 @@ export default function AdminUsersPage() {
     setError(null)
     try {
       const usersData = await userApi.getAllUsers()
-      // 백엔드 데이터를 프론트엔드 형식으로 변환
-      const formattedUsers = usersData.map((user: any) => ({
-        id: user.customerId.toString(),
+      // 백엔드 응답을 프론트엔드 형식에 맞게 최소한의 변환
+      const formattedUsers: User[] = usersData.map((user: any) => ({
+        customerId: user.customerId,
         customerInputId: user.customerInputId,
         customerName: user.customerName,
-        email: user.email || '',
         phone: user.phone,
         birthDate: user.birthDate,
-        grade: user.level?.levelName || '일반',
-        points: user.points || 0,
         joinDate: user.joinDate,
-        totalSpent: 0, // 백엔드에서 계산된 값이 없으면 0
-        movieCount: 0, // 백엔드에서 계산된 값이 없으면 0
-        status: user.authority === 'A' ? '활성' : user.authority === 'M' ? '활성' : '비활성',
-        lastLogin: '', // 백엔드에 없는 정보
+        authority: user.authority,
+        points: user.points || 0,
+        level: user.level || null
       }))
       setUsers(formattedUsers)
     } catch (err) {
       console.error('Failed to load users:', err)
-      setError('사용자 목록을 불러오는데 실패했습니다.')
+      setError('사용자 목록을 불러오는데 실패했습니다. 네트워크 연결을 확인하고 다시 시도해주세요.')
     } finally {
       setLoading(false)
     }
@@ -89,92 +99,110 @@ export default function AdminUsersPage() {
   const loadCoupons = async () => {
     try {
       const couponsData = await couponApi.getAllCoupons()
-      setAvailableCoupons(couponsData.map((coupon: any) => ({
-        couponId: coupon.couponId,
-        couponName: coupon.couponName,
-        couponValue: coupon.discountValue ? `${coupon.discountValue}원 할인` : `${coupon.discountRate}% 할인`,
-        status: coupon.isActive ? "활성" : "비활성"
-      })))
+      setAvailableCoupons(couponsData || [])
     } catch (err) {
       console.error('Failed to load coupons:', err)
+      // 쿠폰 로드 실패는 치명적이지 않으므로 에러 상태는 설정하지 않음
+    }
+  }
+
+  // 등급 목록 로드
+  const loadLevels = async () => {
+    try {
+      const levelsData = await levelApi.getAllLevels()
+      setAvailableLevels(levelsData || [])
+    } catch (err) {
+      console.error('Failed to load levels:', err)
+      // 등급 로드 실패는 치명적이지 않으므로 에러 상태는 설정하지 않음
     }
   }
 
   useEffect(() => {
     loadUsers()
     loadCoupons()
+    loadLevels()
   }, [])
 
   const filteredUsers = users.filter((user) => {
     const matchesSearch =
       user.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase())) ||
       user.customerInputId.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesGrade = selectedGrade === "전체" || user.grade === selectedGrade
-    const matchesStatus = selectedStatus === "전체" || user.status === selectedStatus
-    return matchesSearch && matchesGrade && matchesStatus
+    const matchesGrade = selectedGrade === "전체" || user.level?.levelName === selectedGrade
+    return matchesSearch && matchesGrade
   })
 
   const handleViewUser = (user: User) => {
     setSelectedUser(user)
   }
 
-  const handleEditUser = (customerInputId: string) => {
-    console.log("회원 정보 수정:", customerInputId)
-    alert("회원 정보 수정 기능은 추후 구현 예정입니다.")
+  const handleEditUser = (user: User) => {
+    setEditingUser(user)
+    setEditForm({
+      customerName: user.customerName,
+      phone: user.phone,
+      birthDate: user.birthDate,
+    })
+    setIsEditDialogOpen(true)
+  }
+
+  const handleUpdateUser = async () => {
+    if (!editingUser) return
+    
+    setActionLoading('update-user')
+    try {
+      await userApi.updateUser(editingUser.customerInputId, editForm)
+      await loadUsers()
+      setIsEditDialogOpen(false)
+      setEditingUser(null)
+      // 성공 피드백은 UI 업데이트로 대체 (alert 대신)
+    } catch (err) {
+      console.error('Failed to update user:', err)
+      setError('회원 정보 수정에 실패했습니다. 입력한 정보를 확인하고 다시 시도해주세요.')
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   const handleDeleteUser = (customerInputId: string) => {
     if (confirm("정말로 이 회원을 삭제하시겠습니까?")) {
-      alert("회원 삭제 기능은 추후 구현 예정입니다.")
+      setError("회원 삭제 기능은 추후 구현 예정입니다.")
     }
   }
 
-  const handleChangeGrade = async (customerInputId: string, newGrade: string) => {
+  const handleChangeGrade = async (customerInputId: string, newLevelId: number) => {
+    setActionLoading(`grade-${customerInputId}`)
     try {
-      // 등급 변경 시 티켓 수를 기반으로 업데이트 (예시로 10개 설정)
-      const ticketCount = getTicketCountForGrade(newGrade)
-      await userApi.updateUserLevel(customerInputId, ticketCount)
+      await userApi.updateUserLevelDirect(customerInputId, newLevelId)
+      await loadUsers()
       
-      // 사용자 목록 새로고침
-      loadUsers()
-      alert(`회원 등급이 ${newGrade}로 변경되었습니다.`)
+      const newLevel = availableLevels.find(level => level.levelId === newLevelId)
+      // 성공 피드백은 UI 업데이트로 대체
     } catch (err) {
       console.error('Failed to change user grade:', err)
-      alert('등급 변경에 실패했습니다.')
+      setError(`등급 변경에 실패했습니다: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
+    } finally {
+      setActionLoading(null)
     }
-  }
-
-  const getTicketCountForGrade = (grade: string) => {
-    switch (grade) {
-      case "일반": return 0
-      case "실버": return 10
-      case "골드": return 30
-      case "VIP": return 50
-      default: return 0
-    }
-  }
-
-  const handleChangeStatus = (customerInputId: string, newStatus: string) => {
-    alert("회원 상태 변경 기능은 추후 구현 예정입니다.")
   }
 
   const handleIssueCoupon = async () => {
     if (!selectedUserForCoupon || !selectedCouponId) {
-      alert("필수 정보를 입력해주세요.")
+      setError("회원과 쿠폰을 모두 선택해주세요.")
       return
     }
 
+    setActionLoading('issue-coupon')
     try {
       await userApi.issueCouponToUser(selectedUserForCoupon.customerInputId, parseInt(selectedCouponId))
-      alert(`${selectedUserForCoupon.customerName}님에게 쿠폰이 발급되었습니다.`)
       setIsIssueCouponDialogOpen(false)
       setSelectedUserForCoupon(null)
       setSelectedCouponId("")
-      setCouponMessage("")
+      // 성공 피드백은 다이얼로그 닫힘으로 대체
     } catch (err) {
       console.error('Failed to issue coupon:', err)
-      alert('쿠폰 발급에 실패했습니다.')
+      setError(`쿠폰 발급에 실패했습니다: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
+    } finally {
+      setActionLoading(null)
     }
   }
 
@@ -183,17 +211,19 @@ export default function AdminUsersPage() {
       <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
       <h3 className="text-lg font-medium text-gray-900 mb-2">회원 정보</h3>
       <p className="text-gray-500 mb-4">
-        현재 회원 목록 조회 기능이 준비 중입니다.
+        {searchTerm ? '검색 조건에 맞는 회원이 없습니다.' : '등록된 회원이 없습니다.'}
       </p>
       <p className="text-sm text-gray-400">
-        개별 회원에 대한 쿠폰 발급 및 등급 관리는 회원 ID를 직접 입력하여 사용 가능합니다.
+        개별 회원에 대한 쿠폰 발급 및 등급 관리는 각 회원 카드에서 직접 관리할 수 있습니다.
       </p>
     </div>
   )
 
+  const uniqueGrades = ["전체", ...Array.from(new Set(availableLevels.map(level => level.levelName).filter(Boolean)))]
+
   return (
     <div className="min-h-screen bg-gray-50">
-              <AdminHeader />
+      <AdminHeader />
 
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
@@ -202,7 +232,7 @@ export default function AdminUsersPage() {
             <p className="text-gray-600">회원 정보와 등급을 관리합니다</p>
           </div>
 
-          <Button onClick={() => alert("회원 등록 기능은 추후 구현 예정입니다.")}>
+          <Button onClick={() => setError("회원 등록 기능은 추후 구현 예정입니다.")}>
             <UserPlus className="w-4 h-4 mr-2" />
             회원 등록
           </Button>
@@ -216,7 +246,7 @@ export default function AdminUsersPage() {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
-                    placeholder="이름, 이메일 또는 ID로 검색..."
+                    placeholder="이름 또는 ID로 검색..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
@@ -228,21 +258,9 @@ export default function AdminUsersPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {grades.map((grade) => (
+                  {uniqueGrades.map((grade) => (
                     <SelectItem key={grade} value={grade}>
                       {grade}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                <SelectTrigger className="w-32">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {statuses.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {status}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -253,17 +271,21 @@ export default function AdminUsersPage() {
 
         {/* 오류 표시 */}
         {error && (
-          <Card className="mb-6">
+          <Card className="mb-6 border-red-200 bg-red-50">
             <CardContent className="p-6">
-              <div className="text-red-600">{error}</div>
-              <Button 
-                onClick={loadUsers}
-                className="mt-2"
-                variant="outline"
-                size="sm"
-              >
-                다시 시도
-              </Button>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <AlertCircle className="h-4 w-4 text-red-600" />
+                  <span className="text-red-800">{error}</span>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setError(null)}
+                >
+                  닫기
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -272,7 +294,10 @@ export default function AdminUsersPage() {
         {loading && (
           <Card className="mb-6">
             <CardContent className="p-6">
-              <div className="text-center">사용자 목록을 불러오는 중...</div>
+              <div className="flex items-center justify-center">
+                <Loader2 className="w-6 h-6 animate-spin mr-2" />
+                <span>사용자 목록을 불러오는 중...</span>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -292,19 +317,24 @@ export default function AdminUsersPage() {
                         <div>
                           <h3 className="font-semibold text-lg">{user.customerName}</h3>
                           <p className="text-gray-600">{user.customerInputId}</p>
-                          <div className="flex items-center space-x-2 mt-1">
-                            <Badge variant={user.grade === "VIP" ? "default" : "secondary"}>{user.grade}</Badge>
-                            <Badge variant={user.status === "활성" ? "default" : "destructive"}>{user.status}</Badge>
-                            <span className="text-sm text-gray-500">포인트: {user.points.toLocaleString()}P</span>
-                          </div>
+                                                      <div className="flex items-center space-x-2 mt-1">
+                              {user.level && (
+                                <Badge>
+                                  {user.level.levelName}
+                                </Badge>
+                              )}
+                              <Badge variant="secondary">
+                                {user.authority}
+                              </Badge>
+                              <span className="text-sm text-gray-500">포인트: {user.points.toLocaleString()}P</span>
+                            </div>
                         </div>
                       </div>
 
                       <div className="text-right">
                         <div className="text-sm text-gray-600 mb-2">
-                          <div>가입일: {user.joinDate}</div>
+                          <div>가입일: {new Date(user.joinDate).toLocaleDateString()}</div>
                           <div>전화번호: {user.phone}</div>
-                          {user.lastLogin && <div>최근 로그인: {user.lastLogin}</div>}
                         </div>
                         <div className="flex space-x-2">
                           <Button
@@ -314,49 +344,58 @@ export default function AdminUsersPage() {
                               setSelectedUserForCoupon(user)
                               setIsIssueCouponDialogOpen(true)
                             }}
+                            disabled={!!actionLoading}
                           >
                             <Gift className="w-4 h-4" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => handleViewUser(user)}>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            onClick={() => handleViewUser(user)}
+                            disabled={!!actionLoading}
+                          >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => handleEditUser(user.customerInputId)}>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            onClick={() => handleEditUser(user)}
+                            disabled={!!actionLoading}
+                          >
                             <Edit className="w-4 h-4" />
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => handleDeleteUser(user.customerInputId)}>
+                          <Button 
+                            size="sm" 
+                            variant="destructive" 
+                            onClick={() => handleDeleteUser(user.customerInputId)}
+                            disabled={!!actionLoading}
+                          >
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
                     </div>
 
-                    {/* 등급 및 상태 변경 */}
+                    {/* 등급 변경 */}
                     <div className="mt-4 pt-4 border-t flex items-center space-x-4">
                       <div className="flex items-center space-x-2">
                         <span className="text-sm font-medium">등급 변경:</span>
-                        <Select value={user.grade} onValueChange={(value) => handleChangeGrade(user.customerInputId, value)}>
-                          <SelectTrigger className="w-24">
-                            <SelectValue />
+                        <Select 
+                          value={user.level?.levelId?.toString() || ""} 
+                          onValueChange={(value) => handleChangeGrade(user.customerInputId, parseInt(value))}
+                          disabled={actionLoading === `grade-${user.customerInputId}` || !!actionLoading}
+                        >
+                          <SelectTrigger className="w-32">
+                            {actionLoading === `grade-${user.customerInputId}` ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <SelectValue />
+                            )}
                           </SelectTrigger>
                           <SelectContent>
-                            {grades.slice(1).map((grade) => (
-                              <SelectItem key={grade} value={grade}>
-                                {grade}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-medium">상태 변경:</span>
-                        <Select value={user.status} onValueChange={(value) => handleChangeStatus(user.customerInputId, value)}>
-                          <SelectTrigger className="w-24">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {statuses.slice(1).map((status) => (
-                              <SelectItem key={status} value={status}>
-                                {status}
+                            {availableLevels.map((level) => (
+                              <SelectItem key={level.levelId} value={level.levelId.toString()}>
+                                {level.levelName}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -388,19 +427,16 @@ export default function AdminUsersPage() {
                       <div>이름: {selectedUser.customerName}</div>
                       <div>ID: {selectedUser.customerInputId}</div>
                       <div>휴대폰: {selectedUser.phone}</div>
-                      <div>생년월일: {selectedUser.birthDate}</div>
-                      <div>가입일: {selectedUser.joinDate}</div>
-                      {selectedUser.lastLogin && <div>최근 로그인: {selectedUser.lastLogin}</div>}
+                      <div>생년월일: {new Date(selectedUser.birthDate).toLocaleDateString()}</div>
+                      <div>가입일: {new Date(selectedUser.joinDate).toLocaleDateString()}</div>
                     </div>
                   </div>
                   <div>
-                    <h4 className="font-medium mb-2">이용 현황</h4>
+                    <h4 className="font-medium mb-2">계정 현황</h4>
                     <div className="space-y-2 text-sm">
-                      <div>회원 등급: {selectedUser.grade}</div>
-                      <div>계정 상태: {selectedUser.status}</div>
+                      <div>회원 등급: {selectedUser.level?.levelName || '없음'}</div>
+                      <div>권한: {selectedUser.authority}</div>
                       <div>보유 포인트: {selectedUser.points.toLocaleString()}P</div>
-                      {selectedUser.movieCount && <div>총 관람 영화: {selectedUser.movieCount}편</div>}
-                      {selectedUser.totalSpent && <div>총 이용금액: {selectedUser.totalSpent.toLocaleString()}원</div>}
                     </div>
                   </div>
                 </div>
@@ -408,6 +444,68 @@ export default function AdminUsersPage() {
             </DialogContent>
           </Dialog>
         )}
+
+        {/* 회원 정보 수정 다이얼로그 */}
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>회원 정보 수정</DialogTitle>
+              <DialogDescription>
+                {editingUser?.customerName}님의 정보를 수정합니다
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div>
+                <Label htmlFor="edit-name">이름</Label>
+                <Input
+                  id="edit-name"
+                  value={editForm.customerName}
+                  onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
+                  disabled={actionLoading === 'update-user'}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-phone">전화번호</Label>
+                <Input
+                  id="edit-phone"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                  placeholder="010-1234-5678"
+                  disabled={actionLoading === 'update-user'}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-birthDate">생년월일</Label>
+                <Input
+                  id="edit-birthDate"
+                  type="date"
+                  value={editForm.birthDate}
+                  onChange={(e) => setEditForm({ ...editForm, birthDate: e.target.value })}
+                  disabled={actionLoading === 'update-user'}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setIsEditDialogOpen(false)
+                  setEditingUser(null)
+                }}
+                disabled={actionLoading === 'update-user'}
+              >
+                취소
+              </Button>
+              <Button 
+                onClick={handleUpdateUser}
+                disabled={actionLoading === 'update-user'}
+              >
+                {actionLoading === 'update-user' && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                수정
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* 개별 쿠폰 발급 다이얼로그 */}
         {selectedUserForCoupon && (
@@ -423,21 +521,25 @@ export default function AdminUsersPage() {
                   <div className="text-sm space-y-1">
                     <div>이름: {selectedUserForCoupon.customerName}</div>
                     <div>ID: {selectedUserForCoupon.customerInputId}</div>
-                    <div>등급: {selectedUserForCoupon.grade}</div>
+                    <div>등급: {selectedUserForCoupon.level?.levelName || '없음'}</div>
                     <div>포인트: {selectedUserForCoupon.points.toLocaleString()}P</div>
                   </div>
                 </div>
 
                 <div>
                   <Label htmlFor="coupon-select">발급할 쿠폰</Label>
-                  <Select value={selectedCouponId} onValueChange={setSelectedCouponId}>
+                  <Select 
+                    value={selectedCouponId} 
+                    onValueChange={setSelectedCouponId}
+                    disabled={actionLoading === 'issue-coupon'}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="쿠폰을 선택하세요" />
                     </SelectTrigger>
                     <SelectContent>
-                      {availableCoupons.filter(coupon => coupon.status === "활성").map((coupon) => (
+                      {availableCoupons.map((coupon) => (
                         <SelectItem key={coupon.couponId} value={coupon.couponId.toString()}>
-                          {coupon.couponName} ({coupon.couponValue})
+                          {coupon.couponName}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -452,20 +554,12 @@ export default function AdminUsersPage() {
                     value={couponQuantity}
                     onChange={(e) => setCouponQuantity(parseInt(e.target.value))}
                     min="1" 
-                    max="10" 
+                    max="10"
+                    disabled={actionLoading === 'issue-coupon'}
                   />
                 </div>
 
-                <div>
-                  <Label htmlFor="message">발급 메시지</Label>
-                  <Textarea 
-                    id="message" 
-                    placeholder="쿠폰 발급과 함께 전송할 메시지를 입력하세요" 
-                    rows={3}
-                    value={couponMessage}
-                    onChange={(e) => setCouponMessage(e.target.value)}
-                  />
-                </div>
+
               </div>
               <div className="flex justify-end space-x-2">
                 <Button
@@ -474,13 +568,20 @@ export default function AdminUsersPage() {
                     setIsIssueCouponDialogOpen(false)
                     setSelectedUserForCoupon(null)
                     setSelectedCouponId("")
-                    setCouponMessage("")
                   }}
+                  disabled={actionLoading === 'issue-coupon'}
                 >
                   취소
                 </Button>
-                <Button onClick={handleIssueCoupon}>
-                  <Send className="w-4 h-4 mr-2" />
+                <Button 
+                  onClick={handleIssueCoupon}
+                  disabled={actionLoading === 'issue-coupon'}
+                >
+                  {actionLoading === 'issue-coupon' ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4 mr-2" />
+                  )}
                   발급
                 </Button>
               </div>
@@ -488,58 +589,7 @@ export default function AdminUsersPage() {
           </Dialog>
         )}
 
-        {/* 직접 ID로 쿠폰 발급하는 섹션 추가 */}
-        <Card className="mt-6">
-          <CardContent className="p-6">
-            <h3 className="text-lg font-semibold mb-4">회원 ID로 직접 쿠폰 발급</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-              <div>
-                <Label htmlFor="direct-user-id">회원 ID</Label>
-                <Input
-                  id="direct-user-id"
-                  placeholder="회원 ID를 입력하세요"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="direct-coupon">쿠폰 선택</Label>
-                <Select value={selectedCouponId} onValueChange={setSelectedCouponId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="쿠폰 선택" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableCoupons.filter(coupon => coupon.status === "활성").map((coupon) => (
-                      <SelectItem key={coupon.couponId} value={coupon.couponId.toString()}>
-                        {coupon.couponName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button 
-                onClick={async () => {
-                  if (!searchTerm || !selectedCouponId) {
-                    alert("회원 ID와 쿠폰을 선택해주세요.")
-                    return
-                  }
-                  try {
-                    await userApi.issueCouponToUser(searchTerm, parseInt(selectedCouponId))
-                    alert("쿠폰이 발급되었습니다.")
-                    setSearchTerm("")
-                    setSelectedCouponId("")
-                  } catch (err) {
-                    console.error(err)
-                    alert("쿠폰 발급에 실패했습니다.")
-                  }
-                }}
-              >
-                <Gift className="w-4 h-4 mr-2" />
-                쿠폰 발급
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+
       </main>
     </div>
   )

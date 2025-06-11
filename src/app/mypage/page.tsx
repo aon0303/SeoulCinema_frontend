@@ -321,11 +321,6 @@ export default function MyPage() {
     }
   }
 
-  const handleUseCoupon = (couponId: number) => {
-    console.log("쿠폰 사용:", couponId)
-    alert("쿠폰이 사용되었습니다.")
-  }
-
   const downloadReceipt = (booking: Booking) => {
     console.log("영수증 다운로드:", booking.bookingNumber)
     alert("영수증이 다운로드됩니다.")
@@ -615,9 +610,6 @@ export default function MyPage() {
                                 <div>발급일: {new Date(coupon.startDate).toLocaleDateString()}</div>
                                 <div>유효기간: {new Date(coupon.endDate).toLocaleDateString()}까지</div>
                               </div>
-                              <Button size="sm" onClick={() => handleUseCoupon(coupon.couponId)}>
-                                사용하기
-                              </Button>
                             </div>
                           </CardContent>
                         </Card>
