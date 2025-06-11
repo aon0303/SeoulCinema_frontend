@@ -1,15 +1,19 @@
+export type Genre = {
+  genreId: number;
+  genreName: string;
+};
 export type Movie = {
   movieId: number;
   title: string;
   director: string;
   imageUrl: string;
-  coo: string;
   description: string;
   viewRating: string;
   releaseDate: string;
   runningTime: number;
-  genres: string[]; //이 형식으로 오게하기
-  actors: string[]; // 이 형식으로 오게하기
+  coo?: string;
+  genres?: Genre[]; //이 형식으로 오게하기, 2025.06.11 신동운 - .genre를 genre타입을 정의해서 오도록 수정함
+  actors?: string[]; // 이 형식으로 오게하기
 };
 export const sampleMovies: Movie[] = [
   {
@@ -24,7 +28,9 @@ export const sampleMovies: Movie[] = [
     releaseDate: "2010-07-16",
     runningTime: 148,
     coo: "미국",
-    genres: ["SF", "액션", "스릴러"],
+    genres: [{ genreId: 1, genreName: "SF" },
+      { genreId: 2, genreName: "액션" },
+      { genreId: 3, genreName: "스릴러" }],
     actors: ["레오나르도 디카프리오", "조셉 고든 레빗", "엘렌 페이지"],
   },
   {
@@ -38,7 +44,9 @@ export const sampleMovies: Movie[] = [
     releaseDate: "2016-12-09",
     runningTime: 128,
     coo: "미국",
-    genres: ["뮤지컬", "로맨스", "드라마"],
+    genres: [{ genreId: 4, genreName: "뮤지컬" },
+      { genreId: 5, genreName: "로맨스" },
+      { genreId: 6, genreName: "드라마" }],
     actors: ["라이언 고슬링", "엠마 스톤", "존 레전드"],
   },
   {
@@ -52,7 +60,9 @@ export const sampleMovies: Movie[] = [
     releaseDate: "2019-05-30",
     runningTime: 132,
     coo: "한국",
-    genres: ["드라마", "스릴러", "블랙코미디"],
+    genres: [{ genreId: 1, genreName: "SF" },
+      { genreId: 2, genreName: "액션" },
+      { genreId: 3, genreName: "스릴러" }],
     actors: ["송강호", "이선균", "조여정"],
   },
   {
@@ -66,7 +76,9 @@ export const sampleMovies: Movie[] = [
     releaseDate: "2019-04-24",
     runningTime: 181,
     coo: "미국",
-    genres: ["액션", "모험", "SF"],
+    genres: [{ genreId: 1, genreName: "SF" },
+      { genreId: 2, genreName: "액션" },
+      { genreId: 3, genreName: "스릴러" }],
     actors: [
       "로버트 다우니 주니어",
       "크리스 에반스",
@@ -84,7 +96,9 @@ export const sampleMovies: Movie[] = [
     releaseDate: "2004-03-19",
     runningTime: 108,
     coo: "미국",
-    genres: ["멜로", "SF", "드라마"],
+    genres: [{ genreId: 1, genreName: "SF" },
+      { genreId: 2, genreName: "액션" },
+      { genreId: 3, genreName: "스릴러" }],
     actors: ["짐 캐리", "케이트 윈슬렛", "엘리엇 구르텔"],
   },
 ];

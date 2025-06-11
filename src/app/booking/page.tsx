@@ -9,7 +9,7 @@ import LoginModal from "@/components/auth/login-modal";
 import SignupModal from "@/components/auth/signup-modal";
 import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal";
-import type { Movie } from "@/types/movie/Movie";
+import type { Movie, Genre } from "@/types/movie/Movie";
 import type { Schedule } from "@/types/theater/Schedule";
 import type { Seat } from "@/types/theater/Seat";
 import { sampleSchedules } from "@/types/theater/Schedule";
@@ -38,7 +38,48 @@ const generateSeats = (totalSeats: number): Seat[] => {
   return seats;
 };
 
+type MovieWithGenres = {
+  movie: Movie;
+  genres: Genre[];
+};
+
+
+
 export default function BookingPage() {
+  const [moviesWithGenres, setMoviesWithGenres] = useState<MovieWithGenres[]>([]);
+  const [schedules, setSchedules] = useState<Schedule[]>([]);
+  useEffect(() => {
+    const fetchMovies = async () => {
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`);
+        const data = await res.json(); // 이게 MovieWithGenres[] 타입
+        setMoviesWithGenres(data);
+        console.log("받은 영화 리스트:", data);
+      } catch (error) {
+        console.error("영화 목록 로드 실패:", error);
+      }
+    };
+
+    fetchMovies();
+  }, []);
+
+  const fetchScheduleForMovie = async (movieId: number) => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/available-schedule?movieId=${movieId}`);
+      const data = await res.json(); // Schedule[] 형태라고 가정
+      setSchedules(data);
+      console.log(`영화 ID ${movieId}의 스케줄:`, data);
+    } catch (err) {
+      console.error("스케줄 조회 실패:", err);
+    }
+  };
+  useEffect(() => {
+    fetchScheduleForMovie(1); // movieId = 1 테스트
+  }, []);
+  useEffect(() => {
+    console.log("🔄 스케줄 상태 변경됨:", schedules);
+  }, [schedules]);
+
   const [currentStep, setCurrentStep] = useState<
     "datetime" | "seats" | "payment"
   >("datetime");
@@ -194,9 +235,13 @@ export default function BookingPage() {
 
         {currentStep === "datetime" && (
           <AllMoviesSchedule
-            movies={sampleMovies}
+              movies={moviesWithGenres.map((item) => ({
+                ...item.movie,
+                genres: item.genres, // Genre[]
+              }))}
             schedule={sampleSchedules}
             onShowTimeSelect={handleShowTimeSelect}
+              onMovieSelect={fetchScheduleForMovie}
           />
         )}
 

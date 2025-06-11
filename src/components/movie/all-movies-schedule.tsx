@@ -12,12 +12,14 @@ interface AllMoviesScheduleProps {
   movies: Movie[];
   schedule: Schedule[];
   onShowTimeSelect: (schedule: Schedule, movie: Movie) => void;
+  onMovieSelect: (movieId: number) => void;
 }
 
 export default function AllMoviesSchedule({
   movies,
   schedule,
-  onShowTimeSelect,
+  onShowTimeSelect, onMovieSelect,
+
 }: AllMoviesScheduleProps) {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
@@ -96,6 +98,7 @@ export default function AllMoviesSchedule({
                   onClick={() => {
                     setSelectedMovie(movie);
                     setSelectedDate(""); // 영화 변경 시 날짜 초기화
+                    onMovieSelect(movie.movieId);
                   }}
                 >
                   <img

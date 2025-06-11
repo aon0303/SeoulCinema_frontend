@@ -8,7 +8,7 @@ export type Schedule = {
   scheduleEndTime: string;
   scheduleSequence: number;
   availableSeatCount: number;
-  price: {
+  price?: {
     adult: number;
     teen: number;
     child: number;
