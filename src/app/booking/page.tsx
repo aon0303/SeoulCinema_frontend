@@ -41,6 +41,7 @@ const generateSeats = (totalSeats: number): Seat[] => {
 type MovieWithGenres = {
   movie: Movie;
   genres: Genre[];
+
 };
 
 
