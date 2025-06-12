@@ -76,11 +76,7 @@ export default function Header() {
                 </Button>
               </div>
             ) : (
-<<<<<<< HEAD
-              <>
-=======
               <div className="flex items-center space-x-2">
->>>>>>> 47e204c (feat: 관리자 대시보드 및 관리 기능 일부 추가)
                 <Button
                   variant="ghost"
                   size="sm"
@@ -90,11 +86,7 @@ export default function Header() {
                   로그인
                 </Button>
                 <Button
-<<<<<<< HEAD
-                  variant="ghost"
-=======
                   variant="outline"
->>>>>>> 47e204c (feat: 관리자 대시보드 및 관리 기능 일부 추가)
                   size="sm"
                   onClick={() => setShowSignupModal(true)}
                 >
