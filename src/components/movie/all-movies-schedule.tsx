@@ -180,7 +180,11 @@ export default function AllMoviesSchedule({
                   </h3>
                   <div className="flex items-center space-x-2">
                     <Badge variant="outline">{selectedMovie.viewRating}</Badge>
-                    <Badge variant="outline">{selectedMovie.genres}</Badge>
+                    {selectedMovie.genres?.map((genre) => (
+                        <Badge key={genre.genreId} variant="outline">
+                          {genre.genreName}
+                        </Badge>
+                    ))}
                     <Badge variant="outline">
                       {selectedMovie.runningTime}분
                     </Badge>

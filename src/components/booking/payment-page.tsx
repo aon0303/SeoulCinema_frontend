@@ -51,10 +51,11 @@ export default function PaymentPage({
 
   const userPoints = 15420; // 샘플 포인트
 
+
   const originalPrice =
-    ticketCounts.adult * schedule.price.adult +
-    ticketCounts.teen * schedule.price.teen +
-    ticketCounts.child * schedule.price.child;
+    ticketCounts.adult * 10000 +
+    ticketCounts.teen * 8000+
+    ticketCounts.child * 8000;
 
   // 쿠폰 할인 계산
   const couponDiscount = selectedCoupon

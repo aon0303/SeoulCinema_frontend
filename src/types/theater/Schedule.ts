@@ -10,7 +10,6 @@ export type Schedule = {
   availableSeatCount: number;
   price?: {
     adult: number;
-    teen: number;
     child: number;
   };
 };
@@ -27,7 +26,6 @@ export const sampleSchedules: Schedule[] = [
     availableSeatCount: 177,
     price: {
       adult: 15000,
-      teen: 12000,
       child: 10000,
     },
   },
@@ -43,7 +41,6 @@ export const sampleSchedules: Schedule[] = [
     availableSeatCount: 198,
     price: {
       adult: 15000,
-      teen: 12000,
       child: 10000,
     },
   },
@@ -59,7 +56,6 @@ export const sampleSchedules: Schedule[] = [
     availableSeatCount: 172,
     price: {
       adult: 15000,
-      teen: 12000,
       child: 10000,
     },
   },
@@ -75,7 +71,6 @@ export const sampleSchedules: Schedule[] = [
     availableSeatCount: 243,
     price: {
       adult: 15000,
-      teen: 12000,
       child: 10000,
     },
   },
@@ -91,7 +86,6 @@ export const sampleSchedules: Schedule[] = [
     availableSeatCount: 195,
     price: {
       adult: 15000,
-      teen: 12000,
       child: 10000,
     },
   },
