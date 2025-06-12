@@ -223,7 +223,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AdminHeader />
+              <AdminHeader />
 
       <main className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
@@ -278,13 +278,13 @@ export default function AdminUsersPage() {
                   <AlertCircle className="h-4 w-4 text-red-600" />
                   <span className="text-red-800">{error}</span>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="sm"
+              <Button 
+                variant="outline"
+                size="sm"
                   onClick={() => setError(null)}
-                >
+              >
                   닫기
-                </Button>
+              </Button>
               </div>
             </CardContent>
           </Card>
@@ -317,7 +317,7 @@ export default function AdminUsersPage() {
                         <div>
                           <h3 className="font-semibold text-lg">{user.customerName}</h3>
                           <p className="text-gray-600">{user.customerInputId}</p>
-                                                      <div className="flex items-center space-x-2 mt-1">
+                          <div className="flex items-center space-x-2 mt-1">
                               {user.level && (
                                 <Badge>
                                   {user.level.levelName}
@@ -326,8 +326,8 @@ export default function AdminUsersPage() {
                               <Badge variant="secondary">
                                 {user.authority}
                               </Badge>
-                              <span className="text-sm text-gray-500">포인트: {user.points.toLocaleString()}P</span>
-                            </div>
+                            <span className="text-sm text-gray-500">포인트: {user.points.toLocaleString()}P</span>
+                          </div>
                         </div>
                       </div>
 
@@ -389,7 +389,7 @@ export default function AdminUsersPage() {
                             {actionLoading === `grade-${user.customerInputId}` ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
                             ) : (
-                              <SelectValue />
+                            <SelectValue />
                             )}
                           </SelectTrigger>
                           <SelectContent>
@@ -554,7 +554,7 @@ export default function AdminUsersPage() {
                     value={couponQuantity}
                     onChange={(e) => setCouponQuantity(parseInt(e.target.value))}
                     min="1" 
-                    max="10"
+                    max="10" 
                     disabled={actionLoading === 'issue-coupon'}
                   />
                 </div>
@@ -580,7 +580,7 @@ export default function AdminUsersPage() {
                   {actionLoading === 'issue-coupon' ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   ) : (
-                    <Send className="w-4 h-4 mr-2" />
+                  <Send className="w-4 h-4 mr-2" />
                   )}
                   발급
                 </Button>

@@ -85,13 +85,13 @@ export default function AdminCouponsPage() {
       await couponApi.createCoupon(couponForm)
       await loadCoupons()
       
-      setCouponForm({
+    setCouponForm({
         couponName: "",
         couponDescription: "",
         startDate: "",
         endDate: "",
-      })
-      setIsAddDialogOpen(false)
+    })
+    setIsAddDialogOpen(false)
       alert('쿠폰이 등록되었습니다.')
     } catch (err) {
       setError('쿠폰 등록 중 오류가 발생했습니다.')
@@ -122,8 +122,8 @@ export default function AdminCouponsPage() {
       await couponApi.updateCoupon(editingCoupon.couponId, couponForm)
       await loadCoupons()
       
-      setEditingCoupon(null)
-      setCouponForm({
+    setEditingCoupon(null)
+    setCouponForm({
         couponName: "",
         couponDescription: "",
         startDate: "",
@@ -171,43 +171,43 @@ export default function AdminCouponsPage() {
             </div>
 
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="w-4 h-4 mr-2" />
-                  쿠폰 등록
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>새 쿠폰 등록</DialogTitle>
-                  <DialogDescription>새로운 쿠폰 정보를 입력해주세요</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    쿠폰 등록
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>새 쿠폰 등록</DialogTitle>
+                    <DialogDescription>새로운 쿠폰 정보를 입력해주세요</DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div>
                     <Label htmlFor="couponName">쿠폰명*</Label>
-                    <Input
+                      <Input
                       id="couponName"
                       value={couponForm.couponName}
                       onChange={(e) => setCouponForm({ ...couponForm, couponName: e.target.value })}
-                    />
-                  </div>
+                      />
+                    </div>
 
-                  <div>
+                    <div>
                     <Label htmlFor="couponDescription">설명</Label>
-                    <Textarea
+                      <Textarea
                       id="couponDescription"
                       value={couponForm.couponDescription}
                       onChange={(e) => setCouponForm({ ...couponForm, couponDescription: e.target.value })}
-                      rows={2}
-                    />
-                  </div>
+                        rows={2}
+                      />
+                    </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
                       <Label htmlFor="startDate">시작일</Label>
-                      <Input
+                        <Input
                         id="startDate"
-                        type="date"
+                          type="date"
                         value={couponForm.startDate}
                         onChange={(e) => setCouponForm({ ...couponForm, startDate: e.target.value })}
                       />
@@ -221,22 +221,22 @@ export default function AdminCouponsPage() {
                         onChange={(e) => setCouponForm({ ...couponForm, endDate: e.target.value })}
                       />
                     </div>
+                    </div>
                   </div>
-                </div>
-                <div className="flex justify-end space-x-2">
+                  <div className="flex justify-end space-x-2">
                   <Button onClick={handleAddCoupon} disabled={isSaving}>
                     {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                     등록
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
 
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-md">
               <p className="text-red-600">{error}</p>
-            </div>
+          </div>
           )}
 
           {/* 검색 */}
@@ -265,17 +265,17 @@ export default function AdminCouponsPage() {
               <span className="ml-2">쿠폰 목록을 불러오는 중...</span>
             </div>
           ) : (
-            <div className="grid gap-4">
-              {filteredCoupons.map((coupon) => (
+          <div className="grid gap-4">
+            {filteredCoupons.map((coupon) => (
                 <Card key={coupon.couponId}>
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start space-x-4">
-                        <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
-                          <Gift className="w-6 h-6 text-red-600" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2 mb-2">
+                <CardContent className="p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start space-x-4">
+                      <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <Gift className="w-6 h-6 text-red-600" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-2">
                             <h3 className="font-semibold text-lg">{coupon.couponName}</h3>
                             {isExpired(coupon.endDate) && (
                               <Badge variant="secondary">만료</Badge>
@@ -283,25 +283,25 @@ export default function AdminCouponsPage() {
                           </div>
                           <p className="text-gray-600 mb-2">{coupon.couponDescription}</p>
                           <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
-                            <div>
+                          <div>
                               <span className="font-medium">유효기간:</span> {coupon.startDate} ~ {coupon.endDate}
-                            </div>
                           </div>
                         </div>
                       </div>
-
-                      <div className="flex items-center space-x-2">
-                        <Button size="sm" variant="outline" onClick={() => handleEditCoupon(coupon)}>
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button size="sm" variant="destructive" onClick={() => handleDeleteCoupon(coupon.couponId)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
+
+                    <div className="flex items-center space-x-2">
+                      <Button size="sm" variant="outline" onClick={() => handleEditCoupon(coupon)}>
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                        <Button size="sm" variant="destructive" onClick={() => handleDeleteCoupon(coupon.couponId)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
               
               {filteredCoupons.length === 0 && !isLoading && (
                 <div className="text-center py-12">
@@ -311,58 +311,58 @@ export default function AdminCouponsPage() {
                   </p>
                 </div>
               )}
-            </div>
+          </div>
           )}
 
           {/* 쿠폰 수정 다이얼로그 */}
           <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>쿠폰 정보 수정</DialogTitle>
-                <DialogDescription>쿠폰 정보를 수정해주세요</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div>
-                  <Label htmlFor="edit-couponName">쿠폰명*</Label>
-                  <Input
-                    id="edit-couponName"
-                    value={couponForm.couponName}
-                    onChange={(e) => setCouponForm({ ...couponForm, couponName: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="edit-couponDescription">설명</Label>
-                  <Textarea
-                    id="edit-couponDescription"
-                    value={couponForm.couponDescription}
-                    onChange={(e) => setCouponForm({ ...couponForm, couponDescription: e.target.value })}
-                    rows={2}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>쿠폰 정보 수정</DialogTitle>
+                  <DialogDescription>쿠폰 정보를 수정해주세요</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
                   <div>
-                    <Label htmlFor="edit-startDate">시작일</Label>
+                    <Label htmlFor="edit-couponName">쿠폰명*</Label>
                     <Input
-                      id="edit-startDate"
-                      type="date"
-                      value={couponForm.startDate}
-                      onChange={(e) => setCouponForm({ ...couponForm, startDate: e.target.value })}
+                      id="edit-couponName"
+                      value={couponForm.couponName}
+                      onChange={(e) => setCouponForm({ ...couponForm, couponName: e.target.value })}
                     />
                   </div>
+
                   <div>
-                    <Label htmlFor="edit-endDate">종료일</Label>
-                    <Input
-                      id="edit-endDate"
-                      type="date"
-                      value={couponForm.endDate}
-                      onChange={(e) => setCouponForm({ ...couponForm, endDate: e.target.value })}
+                    <Label htmlFor="edit-couponDescription">설명</Label>
+                    <Textarea
+                      id="edit-couponDescription"
+                      value={couponForm.couponDescription}
+                      onChange={(e) => setCouponForm({ ...couponForm, couponDescription: e.target.value })}
+                      rows={2}
                     />
                   </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="edit-startDate">시작일</Label>
+                      <Input
+                        id="edit-startDate"
+                        type="date"
+                        value={couponForm.startDate}
+                        onChange={(e) => setCouponForm({ ...couponForm, startDate: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-endDate">종료일</Label>
+                      <Input
+                        id="edit-endDate"
+                        type="date"
+                        value={couponForm.endDate}
+                        onChange={(e) => setCouponForm({ ...couponForm, endDate: e.target.value })}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="flex justify-end space-x-2">
+                <div className="flex justify-end space-x-2">
                 <Button variant="outline" onClick={() => {
                   setIsEditDialogOpen(false)
                   setEditingCoupon(null)
@@ -373,15 +373,15 @@ export default function AdminCouponsPage() {
                     endDate: "",
                   })
                 }}>
-                  취소
-                </Button>
-                <Button onClick={handleUpdateCoupon} disabled={isSaving}>
-                  {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  수정
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+                    취소
+                  </Button>
+                  <Button onClick={handleUpdateCoupon} disabled={isSaving}>
+                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    수정
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
         </main>
       </div>
     </AdminAuthGuard>

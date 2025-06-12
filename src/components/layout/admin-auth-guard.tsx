@@ -16,17 +16,39 @@ export default function AdminAuthGuard({ children }: AdminAuthGuardProps) {
 
   useEffect(() => {
     const checkAdminAuth = () => {
+      console.log('🛡️ AdminAuthGuard - Checking authentication...');
+      
       const adminToken = getAdminToken();
       const hasAdminAccess = isAdmin();
+      const user = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
+      const parsedUser = user ? JSON.parse(user) : null;
       
-      console.log('Admin auth check:', { adminToken: !!adminToken, hasAdminAccess });
+      console.log('🔍 Admin auth check details:', { 
+        adminToken: !!adminToken, 
+        hasAdminAccess,
+        userAuthority: parsedUser?.authority,
+        fullUser: parsedUser
+      });
       
-      if (!adminToken || !hasAdminAccess) {
-        console.log('Admin access denied, redirecting to login...');
+      // 관리자 권한 체크 조건들
+      const conditions = {
+        hasAdminToken: !!adminToken,
+        hasAdminAccess: hasAdminAccess,
+        isUserAdmin: parsedUser?.authority === 'ADMIN'
+      };
+      
+      console.log('🔒 Auth conditions:', conditions);
+      
+      if (!adminToken || !hasAdminAccess || parsedUser?.authority !== 'ADMIN') {
+        console.log('❌ Admin access denied, redirecting to login...');
+        console.log('  - Admin token:', !!adminToken);
+        console.log('  - Has admin access:', hasAdminAccess);
+        console.log('  - User authority:', parsedUser?.authority);
         router.push('/?login=admin');
         return;
       }
       
+      console.log('✅ Admin access granted - proceeding to page');
       setIsAuthorized(true);
       setIsLoading(false);
     };

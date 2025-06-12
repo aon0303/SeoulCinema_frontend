@@ -129,11 +129,12 @@ export const theaterApi = {
   // 모든 상영관 조회
   getAllTheaters: () => apiCall('/admin/theaters'),
   
-  // 상영관 생성
-  createTheater: (theaterData: any) => apiCall('/admin/theaters', {
-    method: 'POST',
-    body: JSON.stringify(theaterData),
-  }),
+  // 상영관과 좌석 함께 생성
+  createTheater: (theaterData: { theaterName: string; rows: number; columns: number; layoutType?: string }) => 
+    apiCall('/admin/theaters', {
+      method: 'POST',
+      body: JSON.stringify(theaterData),
+    }),
   
   // 상영관 수정
   updateTheater: (theaterId: number, theaterData: any) => apiCall(`/admin/theaters/${theaterId}`, {
@@ -143,6 +144,51 @@ export const theaterApi = {
   
   // 상영관 삭제
   deleteTheater: (theaterId: number) => apiCall(`/admin/theaters/${theaterId}`, {
+    method: 'DELETE',
+  }),
+  
+  // 상영관 좌석 수 재계산
+  recalculateSeats: (theaterId: number) => apiCall(`/admin/theaters/${theaterId}/recalculate-seats`, {
+    method: 'PUT',
+  }),
+  
+  // 특정 상영관의 좌석 조회
+  getTheaterSeats: (theaterId: number) => apiCall(`/admin/theaters/${theaterId}/seats`),
+  
+  // 특정 상영관의 모든 좌석 삭제
+  deleteAllTheaterSeats: (theaterId: number) => apiCall(`/admin/theaters/${theaterId}/seats`, {
+    method: 'DELETE',
+  }),
+};
+
+// 좌석 관리 API
+export const seatApi = {
+  // 모든 좌석 조회
+  getAllSeats: () => apiCall('/admin/seats'),
+  
+  // 좌석 생성 (개별)
+  createSeat: (seatData: { theaterId: number; rowNumber: number; columnNumber: number }) => 
+    apiCall('/admin/seats', {
+      method: 'POST',
+      body: JSON.stringify(seatData),
+    }),
+  
+  // 좌석 일괄 생성 (권장)
+  createSeatsInBulk: (bulkData: { theaterId: number; seats: Array<{ rowNumber: number; columnNumber: number }> }) => 
+    apiCall('/admin/seats/bulk', {
+      method: 'POST',
+      body: JSON.stringify(bulkData),
+    }),
+  
+  // 좌석 수정
+  updateSeat: (seatId: number, seatData: { theaterId: number; rowNumber: number; columnNumber: number }) => 
+    apiCall(`/admin/seats/${seatId}`, {
+      method: 'PUT',
+      body: JSON.stringify(seatData),
+    }),
+  
+  // 좌석 삭제
+  deleteSeat: (seatId: number) => apiCall(`/admin/seats/${seatId}`, {
     method: 'DELETE',
   }),
 };

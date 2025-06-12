@@ -28,6 +28,9 @@ interface AuthStore {
   checkAuthStatus: () => void;
   clearError: () => void;
   isAdmin: () => boolean;
+  isGuest: () => boolean;
+  isMember: () => boolean;
+  getUserType: () => 'ADMIN' | 'USER' | 'GUEST' | null;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -55,8 +58,9 @@ export const useAuthStore = create<AuthStore>()(
           const isAdminUser = response.authority === 'ADMIN';
           
           if (isAdminUser) {
-            // 관리자 토큰 저장
+            // 관리자 토큰 저장 (일반 토큰도 함께 저장)
             saveAdminToken(response.token);
+            saveToken(response.token);
             saveUser({
               customerInputId: response.customerInputId,
               customerName: response.customerName,
@@ -146,12 +150,13 @@ export const useAuthStore = create<AuthStore>()(
         const savedUser = getUser();
         
         if (isAuthenticated && savedUser) {
+          // 비회원의 경우 토큰이 없어도 유효한 상태
           const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
           const user: User = {
             customerInputId: savedUser.customerInputId,
             customerName: savedUser.customerName,
             authority: savedUser.authority,
-            token: token || ''
+            token: token || '' // 비회원의 경우 빈 문자열
           };
           
           set({ 
@@ -173,6 +178,26 @@ export const useAuthStore = create<AuthStore>()(
       isAdmin: () => {
         const adminToken = getAdminToken();
         return !!adminToken;
+      },
+
+      isGuest: () => {
+        const user = getUser();
+        return !!(user && user.authority === 'GUEST');
+      },
+
+      isMember: () => {
+        const user = getUser();
+        return !!(user && user.authority !== 'GUEST');
+      },
+
+      getUserType: () => {
+        const user = getUser();
+        if (user) {
+          if (user.authority === 'ADMIN') return 'ADMIN';
+          if (user.authority === 'USER') return 'USER';
+          if (user.authority === 'GUEST') return 'GUEST';
+        }
+        return null;
       }
     }),
     {
