@@ -35,7 +35,18 @@ const apiRequest = async <T>(
   };
 
   // 로컬 스토리지에서 토큰 가져오기
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  // /admin 경로의 경우 admin_token 사용, 그 외에는 일반 token 사용
+  let token: string | null = null;
+  if (typeof window !== 'undefined') {
+    if (endpoint.startsWith('/admin')) {
+      token = localStorage.getItem('admin_token');
+    } else {
+      token = localStorage.getItem('token');
+    }
+  }
+  
+  // 토큰이 있는 경우에만 Authorization 헤더 추가
+  // 비회원이나 인증이 필요없는 API의 경우 토큰 없이도 요청 가능
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
   }
@@ -132,11 +143,46 @@ export const saveToken = (token: string): void => {
   }
 };
 
+// 관리자 토큰 저장 (일반 사용자 토큰과 구분)
+export const saveAdminToken = (token: string): void => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('admin_token', token);
+  }
+};
+
+// 관리자 토큰 가져오기
+export const getAdminToken = (): string | null => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('admin_token');
+  }
+  return null;
+};
+
+// 관리자 토큰 제거
+export const removeAdminToken = (): void => {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('admin_token');
+  }
+};
+
+// 관리자 권한 확인
+export const isAdmin = (): boolean => {
+  if (typeof window !== 'undefined') {
+    const user = getUser();
+    const adminToken = getAdminToken();
+    return !!(user?.authority === 'ADMIN' && adminToken);
+  }
+  return false;
+};
+
 // 토큰 제거
 export const removeToken = (): void => {
   if (typeof window !== 'undefined') {
+    console.log('🔄 Logging out - removing all tokens and user data');
     localStorage.removeItem('token');
+    localStorage.removeItem('admin_token'); // 관리자 토큰도 함께 제거
     localStorage.removeItem('user');
+    console.log('✅ Logout completed - all data cleared');
   }
 };
 
@@ -156,10 +202,47 @@ export const getUser = (): { customerInputId: string; customerName?: string; aut
   return null;
 };
 
-// 로그인 상태 확인
+// 로그인 상태 확인 (비회원 포함)
 export const isLoggedIn = (): boolean => {
+  if (typeof window !== 'undefined') {
+    const user = getUser();
+    // 토큰이 있거나 비회원 정보가 있으면 로그인 상태로 간주
+    return !!(localStorage.getItem('token') || (user && user.authority === 'GUEST'));
+  }
+  return false;
+};
+
+// 회원 로그인 상태 확인 (토큰 기반)
+export const isMemberLoggedIn = (): boolean => {
   if (typeof window !== 'undefined') {
     return !!localStorage.getItem('token');
   }
   return false;
+};
+
+// 비회원 로그인 상태 확인
+export const isGuestLoggedIn = (): boolean => {
+  if (typeof window !== 'undefined') {
+    const user = getUser();
+    return !!(user && user.authority === 'GUEST' && !localStorage.getItem('token'));
+  }
+  return false;
+};
+
+// 토큰 관리 상태 디버깅 함수
+export const debugTokenStatus = (): void => {
+  if (typeof window !== 'undefined') {
+    const user = getUser();
+    const token = localStorage.getItem('token');
+    const adminToken = localStorage.getItem('admin_token');
+    
+    console.log('🔍 Token Management Status:');
+    console.log('├── User Info:', user);
+    console.log('├── Regular Token:', token ? `${token.substring(0, 10)}...` : 'None');
+    console.log('├── Admin Token:', adminToken ? `${adminToken.substring(0, 10)}...` : 'None');
+    console.log('├── Is Logged In:', isLoggedIn());
+    console.log('├── Is Member Logged In:', isMemberLoggedIn());
+    console.log('├── Is Guest Logged In:', isGuestLoggedIn());
+    console.log('└── Is Admin:', isAdmin());
+  }
 }; 

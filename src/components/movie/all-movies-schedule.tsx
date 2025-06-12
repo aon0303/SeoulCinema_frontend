@@ -125,52 +125,33 @@ export default function AllMoviesSchedule({
           </div>
         </CardContent>
       </Card>
+      {/* 영화별 상영시간 */}
+      {selectedDate && (
+        <div className="space-y-4">
+          <h2 className="text-xl font-semibold">상영 시간표</h2>
+          {getMovieSchedules().map(({ movie, schedule: movieShowTimes }) => (
+            <Card key={movie.movieId}>
+              <CardContent className="p-6">
+                <div className="flex items-start space-x-4">
+                  {/* 영화 포스터 */}
+                  <img
+                    src={movie.imageUrl || "/placeholder.svg"}
+                    alt={movie.movieName}
+                    className="w-20 h-28 object-cover rounded"
+                  />
 
-      {/* 날짜 선택 - 영화 선택 후에만 표시 */}
-      {selectedMovie && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Calendar className="w-5 h-5" />
-              <span>날짜 선택</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-7 gap-2">
-              {getAvailableDates().map((date) => (
-                <Button
-                  key={date}
-                  variant={selectedDate === date ? "default" : "outline"}
-                  className="h-16 flex flex-col"
-                  onClick={() => setSelectedDate(date)}
-                >
-                  <span className="text-sm font-medium">
-                    {formatDate(date)}
-                  </span>
-                  <span className="text-xs text-gray-500">
-                    {formatWeekday(date)}
-                  </span>
-                </Button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 상영시간 - 영화와 날짜 모두 선택된 후에만 표시 */}
-      {selectedMovie && selectedDate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>상영 시간표</CardTitle>
-          </CardHeader>
-          <CardContent className="p-6">
-            <div className="flex items-start space-x-4 mb-6">
-              {/* 영화 포스터 */}
-              <img
-                src={selectedMovie.imageUrl || "/placeholder.svg"}
-                alt={selectedMovie.title}
-                className="w-20 h-28 object-cover rounded"
-              />
+                  {/* 영화 정보 */}
+                  <div className="flex-1">
+                    <div className="mb-3">
+                      <h3 className="text-lg font-semibold mb-2">
+                        {movie.movieName}
+                      </h3>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant="outline">{movie.viewRating}</Badge>
+                        <Badge variant="outline">{movie.genres}</Badge>
+                        <Badge variant="outline">{movie.runningTime}분</Badge>
+                      </div>
+                    </div>
 
               {/* 영화 정보 */}
               <div className="flex-1">

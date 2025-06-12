@@ -43,7 +43,7 @@ export default function MovieChart({
       // 검색어 필터
       if (
         searchQuery &&
-        !movie.title.toLowerCase().includes(searchQuery.toLowerCase())
+        !movie.movieName.toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }

@@ -37,7 +37,7 @@ interface Booking {
 // 관람 영화 타입
 interface WatchedMovie {
   id: number;
-  title: string;
+  movieName: string;
   poster: string;
   watchDate: string;
   rating: number;
@@ -188,7 +188,7 @@ export default function MyPage() {
       // API 데이터를 UI 형식에 맞게 변환
       const transformedWatched: WatchedMovie[] = watchedData.map((movie) => ({
         id: movie.movieId,
-        title: movie.title,
+        movieName: movie.movieName,
         poster: movie.poster,
         watchDate: movie.watchDate,
         rating: 0, // API에서 제공하지 않음, 리뷰에서 가져와야 함
@@ -319,11 +319,6 @@ export default function MyPage() {
       console.error('프로필 업데이트 실패:', error)
       alert('프로필 업데이트에 실패했습니다.')
     }
-  }
-
-  const handleUseCoupon = (couponId: number) => {
-    console.log("쿠폰 사용:", couponId)
-    alert("쿠폰이 사용되었습니다.")
   }
 
   const downloadReceipt = (booking: Booking) => {
@@ -615,9 +610,6 @@ export default function MyPage() {
                                 <div>발급일: {new Date(coupon.startDate).toLocaleDateString()}</div>
                                 <div>유효기간: {new Date(coupon.endDate).toLocaleDateString()}까지</div>
                               </div>
-                              <Button size="sm" onClick={() => handleUseCoupon(coupon.couponId)}>
-                                사용하기
-                              </Button>
                             </div>
                           </CardContent>
                         </Card>
@@ -668,7 +660,7 @@ export default function MyPage() {
                     <div className="relative">
                       <img
                         src={movie.poster || "/placeholder.svg"}
-                        alt={movie.title}
+                        alt={movie.movieName}
                         className="w-full h-64 object-cover"
                       />
                       <div className="absolute top-2 right-2">
@@ -678,7 +670,7 @@ export default function MyPage() {
                       </div>
                     </div>
                     <CardContent className="p-4">
-                      <h3 className="font-semibold mb-2 line-clamp-2">{movie.title}</h3>
+                      <h3 className="font-semibold mb-2 line-clamp-2">{movie.movieName}</h3>
                       <div className="flex justify-center mb-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star

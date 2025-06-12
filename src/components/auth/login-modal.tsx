@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ export default function LoginModal({
   onGuestBookingClick,
   onGuestBookingCheckClick,
 }: LoginModalProps) {
+  const router = useRouter();
   const [formData, setFormData] = useState<AuthRequest>({
     customerInputId: "",
     customerPw: "",
@@ -51,10 +53,21 @@ export default function LoginModal({
     }
 
     try {
-      await login(formData);
+      const result = await login(formData);
+      
       // 로그인 성공 시 모달 닫기
       setFormData({ customerInputId: "", customerPw: "" });
       onClose();
+      
+      // 관리자인 경우 관리자 페이지로 리다이렉트
+      if (result.isAdmin) {
+        console.log('Admin login successful, redirecting to admin page...');
+        router.push('/admin');
+      } else {
+        // 일반 사용자인 경우는 현재 페이지에 머물기
+        console.log('User login successful');
+      }
+      
     } catch (error) {
       // 에러는 스토어에서 처리됨
       console.error("Login failed:", error);
@@ -84,6 +97,7 @@ export default function LoginModal({
                 handleInputChange("customerInputId", e.target.value)
               }
               placeholder="아이디를 입력하세요"
+              autoComplete="username"
               required
               disabled={isLoading}
             />
@@ -97,6 +111,7 @@ export default function LoginModal({
               value={formData.customerPw}
               onChange={(e) => handleInputChange("customerPw", e.target.value)}
               placeholder="비밀번호를 입력하세요"
+              autoComplete="current-password"
               required
               disabled={isLoading}
             />

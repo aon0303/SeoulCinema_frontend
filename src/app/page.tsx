@@ -26,7 +26,7 @@ export default function HomePage() {
   const handleBookingClick = (movie: Movie) => {
     if (isLoggedIn) {
       // 로그인된 사용자는 바로 예매 페이지로
-      console.log("예매 페이지로 이동:", movie.title);
+      console.log("예매 페이지로 이동:", movie.movieName);
     } else {
       // 비회원은 비회원 예매 팝업 표시
       setSelectedMovie(movie);

@@ -10,8 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { X } from "lucide-react";
 import { guestSignup } from "@/lib/api/auth";
 import { GuestSignupRequest } from "@/types/member/auth";
+import { Movie } from "@/types/movie/Movie";
 
 interface GuestBookingModalProps {
+  movie: Movie;
   onClose: () => void;
   onGuestBooking: (guestData: any) => void;
   onLoginClick: () => void;
@@ -19,6 +21,7 @@ interface GuestBookingModalProps {
 }
 
 export default function GuestBookingModal({
+  movie,
   onClose,
   onGuestBooking,
   onLoginClick,
@@ -152,6 +155,22 @@ export default function GuestBookingModal({
         </div>
 
         <div className="p-6">
+          <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+            <h3 className="font-medium mb-2">예매 영화</h3>
+            <div className="flex items-center space-x-3">
+              <img
+                src={movie.imageUrl || "/placeholder.svg"}
+                alt={movie.movieName}
+                className="w-12 h-16 object-cover rounded"
+              />
+              <div>
+                <div className="font-medium">{movie.movieName}</div>
+                <div className="text-sm text-gray-500">
+                  {movie.viewRating} • {movie.runningTime}분
+                </div>
+              </div>
+            </div>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* 이름 */}
             <div>

@@ -72,7 +72,7 @@ export default function MovieDetail({
             <div className="space-y-4">
               <img
                 src={movie.imageUrl || "/placeholder.svg"}
-                alt={movie.title}
+                alt={movie.movieName}
                 className="w-full rounded-lg shadow-md"
               />
               <Button className="w-full" size="lg" onClick={onBookingClick}>
@@ -83,7 +83,7 @@ export default function MovieDetail({
             {/* 영화 정보 */}
             <div className="md:col-span-2 space-y-4">
               <div>
-                <h1 className="text-3xl font-bold mb-2">{movie.title}</h1>
+                <h1 className="text-3xl font-bold mb-2">{movie.movieName}</h1>
                 <div className="flex items-center space-x-2 mb-4">
                   <Badge
                     variant={
@@ -105,7 +105,7 @@ export default function MovieDetail({
                 <div className="space-y-2">
                   <div className="flex items-center space-x-2">
                     <span className="font-medium">감독:</span>
-                    <span>{movie.director}</span>
+                    <span>{movie.directorName}</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="font-medium">출연:</span>
@@ -139,7 +139,7 @@ export default function MovieDetail({
               <div>
                 <h3 className="font-medium mb-2">줄거리</h3>
                 <p className="text-gray-700 leading-relaxed">
-                  {movie.description}
+                  {movie.movieDesc}
                 </p>
               </div>
             </div>

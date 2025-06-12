@@ -4,10 +4,11 @@ export type Genre = {
 };
 export type Movie = {
   movieId: number;
-  title: string;
-  director: string;
+  movieName: string;
+  directorName: string;
   imageUrl: string;
-  description: string;
+
+  movieDesc: string;
   viewRating: string;
   releaseDate: string;
   runningTime: number;
@@ -18,11 +19,11 @@ export type Movie = {
 export const sampleMovies: Movie[] = [
   {
     movieId: 1,
-    title: "인셉션",
-    director: "크리스토퍼 놀란",
+    movieName: "인셉션",
+    directorName: "크리스토퍼 놀란",
     imageUrl:
       "https://upload.wikimedia.org/wikipedia/ko/1/1d/%EC%9D%B8%EC%85%89%EC%85%98.jpg", // 임시 플레이스홀더 이미지
-    description:
+    movieDesc:
       "꿈속에서 꿈을 꾸는 놀라운 세계. 현실과 환상의 경계를 넘나드는 SF 액션.",
     viewRating: "15세 이상 관람가",
     releaseDate: "2010-07-16",
@@ -35,10 +36,10 @@ export const sampleMovies: Movie[] = [
   },
   {
     movieId: 2,
-    title: "라라랜드",
-    director: "데이미언 셔젤",
+    movieName: "라라랜드",
+    directorName: "데이미언 셔젤",
     imageUrl: "https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg",
-    description:
+    movieDesc:
       "꿈을 좇는 두 사람의 만남과 사랑, 그리고 선택을 그린 뮤지컬 로맨스.",
     viewRating: "12세 이상 관람가",
     releaseDate: "2016-12-09",
@@ -51,10 +52,10 @@ export const sampleMovies: Movie[] = [
   },
   {
     movieId: 3,
-    title: "기생충",
-    director: "봉준호",
+    movieName: "기생충",
+    directorName: "봉준호",
     imageUrl: "https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
-    description:
+    movieDesc:
       "두 가족의 만남과 계층 간의 긴장감. 사회를 관통하는 블랙코미디 스릴러.",
     viewRating: "15세 이상 관람가",
     releaseDate: "2019-05-30",
@@ -67,10 +68,10 @@ export const sampleMovies: Movie[] = [
   },
   {
     movieId: 4,
-    title: "어벤져스: 엔드게임",
-    director: "앤서니 루소, 조 루소",
+    movieName: "어벤져스: 엔드게임",
+    directorName: "앤서니 루소, 조 루소",
     imageUrl: "https://image.tmdb.org/t/p/w500/ulzhLuWrPK07P1YkdWQLZnQh1JL.jpg",
-    description:
+    movieDesc:
       "히어로들이 마지막 전투를 위해 다시 모였다. 마블 대서사시의 클라이맥스!",
     viewRating: "12세 이상 관람가",
     releaseDate: "2019-04-24",
@@ -88,10 +89,10 @@ export const sampleMovies: Movie[] = [
   },
   {
     movieId: 5,
-    title: "이터널 선샤인",
-    director: "미셸 공드리",
+    movieName: "이터널 선샤인",
+    directorName: "미셸 공드리",
     imageUrl: "https://image.tmdb.org/t/p/w500/5MwkWH9tYHv3mV9OdYTMR5qreIz.jpg",
-    description: "기억을 지우는 과정을 통해 사랑의 의미를 되새기는 감성 멜로.",
+    movieDesc: "기억을 지우는 과정을 통해 사랑의 의미를 되새기는 감성 멜로.",
     viewRating: "15세 이상 관람가",
     releaseDate: "2004-03-19",
     runningTime: 108,

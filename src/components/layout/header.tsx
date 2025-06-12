@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { User, LogIn, UserPlus, Film, Calendar, Gift } from "lucide-react";
+import { User, LogIn, UserPlus, Film, Calendar, Gift, Shield } from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
@@ -19,6 +19,12 @@ export default function Header() {
     useState(false);
 
   const isLoggedIn = !!user;
+  const isAdmin = user?.authority === 'ADMIN';
+
+  const handleLogout = () => {
+    logout();
+  };
+
   return (
     <header className="bg-background shadow-sm border-b border-border">
       <div className="container mx-auto px-4">
@@ -32,21 +38,45 @@ export default function Header() {
           </div>
 
           {/* 로그인/회원 메뉴 */}
-          <div className="flex items-center space-x-2 md:space-x-4">
+          <div className="flex items-center space-x-4">
             {isLoggedIn ? (
-              <>
-                <Button variant="ghost" size="sm" onClick={logout}>
+              <div className="flex items-center space-x-4">
+                <span className="text-sm">
+                  {isAdmin ? (
+                    <span className="flex items-center space-x-1 text-red-600 font-medium">
+                      <Shield className="w-4 h-4" />
+                      <span>관리자</span>
+                    </span>
+                  ) : (
+                    `${user.customerName}님`
+                  )}
+                </span>
+                
+                {isAdmin && (
+                  <Link href="/admin">
+                    <Button variant="outline" size="sm">
+                      <Shield className="w-4 h-4 mr-2" />
+                      관리자 페이지
+                    </Button>
+                  </Link>
+                )}
+                
+                {!isAdmin && (
+                  <Link href="/mypage">
+                    <Button variant="outline" size="sm">
+                      <User className="w-4 h-4 mr-2" />
+                      마이페이지
+                    </Button>
+                  </Link>
+                )}
+                
+                <Button variant="outline" size="sm" onClick={handleLogout}>
+                  <LogIn className="w-4 h-4 mr-2" />
                   로그아웃
                 </Button>
-                <Link href="/mypage">
-                  <Button variant="ghost" size="sm">
-                    <User className="w-4 h-4 mr-2" />
-                    마이페이지 ({user?.customerName || user?.customerInputId})
-                  </Button>
-                </Link>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="flex items-center space-x-2">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -56,45 +86,43 @@ export default function Header() {
                   로그인
                 </Button>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => setShowSignupModal(true)}
                 >
                   <UserPlus className="w-4 h-4 mr-2" />
                   회원가입
                 </Button>
-              </>
+              </div>
             )}
           </div>
         </div>
 
-        {/* 하단 네비게이션 */}
-        <nav className="flex items-center space-x-8 py-3 border-t border-border text-sm font-medium">
-          <Link
-            href="/"
-            className="flex items-center space-x-2 text-foreground hover:text-primary transition-colors"
-          >
-            <Film className="w-4 h-4" />
-            <span>영화</span>
-          </Link>
-          <Link
-            href="/booking"
-            className="flex items-center space-x-2 text-gray-700 hover:text-primary"
-          >
-            <Calendar className="w-4 h-4" />
-            <span>예매</span>
-          </Link>
-          <Link
-            href="/benefits"
-            className="flex items-center space-x-2 text-gray-700 hover:text-primary"
-          >
-            <Gift className="w-4 h-4" />
-            <span>혜택</span>
-          </Link>
+        {/* 네비게이션 */}
+        <nav className="border-t border-border">
+          <div className="flex items-center justify-between py-4">
+            <div className="flex items-center space-x-8">
+              <Link href="/" className="text-sm font-medium hover:text-primary">
+                홈
+              </Link>
+              <Link href="/movies" className="text-sm font-medium hover:text-primary">
+                <Film className="w-4 h-4 inline mr-1" />
+                영화
+              </Link>
+              <Link href="/booking" className="text-sm font-medium hover:text-primary">
+                <Calendar className="w-4 h-4 inline mr-1" />
+                예매
+              </Link>
+              <Link href="/coupons" className="text-sm font-medium hover:text-primary">
+                <Gift className="w-4 h-4 inline mr-1" />
+                쿠폰
+              </Link>
+            </div>
+          </div>
         </nav>
       </div>
 
-      {/* 로그인 모달 */}
+      {/* 모달들 */}
       {showLoginModal && (
         <LoginModal
           onClose={() => setShowLoginModal(false)}
@@ -114,7 +142,6 @@ export default function Header() {
         />
       )}
 
-      {/* 회원가입 모달 */}
       {showSignupModal && (
         <SignupModal
           onClose={() => setShowSignupModal(false)}
