@@ -10,8 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { X } from "lucide-react";
 import { guestSignup } from "@/lib/api/auth";
 import { GuestSignupRequest } from "@/types/member/auth";
+import { Movie } from "@/types/movie/Movie";
 
 interface GuestBookingModalProps {
+  movie: Movie;
   onClose: () => void;
   onGuestBooking: (guestData: any) => void;
   onLoginClick: () => void;
@@ -19,6 +21,7 @@ interface GuestBookingModalProps {
 }
 
 export default function GuestBookingModal({
+  movie,
   onClose,
   onGuestBooking,
   onLoginClick,
