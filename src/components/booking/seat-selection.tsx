@@ -15,7 +15,7 @@ interface SeatSelectionProps {
   seats: Seat[];
   onConfirm: (
     selectedSeats: Seat[],
-    ticketCounts: { adult: number; teen: number; child: number }
+    ticketCounts: { adult: number; child: number }
   ) => void;
   onBack: () => void;
   onSeatClick: (clickedSeat: Seat) => void;
@@ -35,17 +35,15 @@ export default function SeatSelection({
   const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
   const [ticketCounts, setTicketCounts] = useState({
     adult: 0,
-    teen: 0,
     child: 0,
   });
   const [currentSeats, setCurrentSeats] = useState<Seat[]>(seats);
 
   const totalTickets =
-    ticketCounts.adult + ticketCounts.teen + ticketCounts.child;
+    ticketCounts.adult + ticketCounts.child;
   const totalPrice =
-    ticketCounts.adult * schedule.price.adult +
-    ticketCounts.teen * schedule.price.teen +
-    ticketCounts.child * schedule.price.child;
+    ticketCounts.adult * 10000 +
+    ticketCounts.child * 8000;
 
   useEffect(() => {
     setCurrentSeats(seats);
@@ -64,7 +62,7 @@ export default function SeatSelection({
   }, [totalTickets]);
 
   const handleTicketCountChange = (
-    type: "adult" | "teen" | "child",
+    type: "adult" | "child",
     increment: boolean
   ) => {
     setTicketCounts((prev) => {
@@ -74,7 +72,7 @@ export default function SeatSelection({
   };
 
   const handleSeatClick = (clickedSeat: Seat) => {
-    if (clickedSeat.isBooked === "Y") return; // 이미 예약된 좌석은 선택 불가
+    if (clickedSeat.isBooked !== "F") return; // 이미 예약된 좌석은 선택 불가
     if (totalTickets === 0) {
       alert("인원을 먼저 선택해주세요.");
       return;
@@ -171,7 +169,7 @@ export default function SeatSelection({
               <div>
                 <span className="font-medium">일반</span>
                 <div className="text-sm text-gray-500">
-                  {schedule.price.adult.toLocaleString()}원
+                  10000원
                 </div>
               </div>
               <div className="flex items-center space-x-2">
@@ -196,38 +194,38 @@ export default function SeatSelection({
             </div>
 
             <div className="flex items-center justify-between">
-              <div>
-                <span className="font-medium">청소년</span>
-                <div className="text-sm text-gray-500">
-                  {schedule.price.teen.toLocaleString()}원
-                </div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleTicketCountChange("teen", false)}
-                  disabled={ticketCounts.teen === 0}
-                >
-                  <Minus className="w-4 h-4" />
-                </Button>
-                <span className="w-8 text-center">{ticketCounts.teen}</span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => handleTicketCountChange("teen", true)}
-                  disabled={totalTickets >= 8}
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
+              {/*<div>*/}
+              {/*  <span className="font-medium">청소년</span>*/}
+              {/*  <div className="text-sm text-gray-500">*/}
+              {/*    8000원*/}
+              {/*  </div>*/}
+              {/*</div>*/}
+              {/*<div className="flex items-center space-x-2">*/}
+              {/*  <Button*/}
+              {/*    size="sm"*/}
+              {/*    variant="outline"*/}
+              {/*    onClick={() => handleTicketCountChange("teen", false)}*/}
+              {/*    disabled={ticketCounts.teen === 0}*/}
+              {/*  >*/}
+              {/*    <Minus className="w-4 h-4" />*/}
+              {/*  </Button>*/}
+              {/*  <span className="w-8 text-center">{ticketCounts.teen}</span>*/}
+              {/*  <Button*/}
+              {/*    size="sm"*/}
+              {/*    variant="outline"*/}
+              {/*    onClick={() => handleTicketCountChange("teen", true)}*/}
+              {/*    disabled={totalTickets >= 8}*/}
+              {/*  >*/}
+              {/*    <Plus className="w-4 h-4" />*/}
+              {/*  </Button>*/}
+              {/*</div>*/}
             </div>
 
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-medium">어린이</span>
                 <div className="text-sm text-gray-500">
-                  {schedule.price.child.toLocaleString()}원
+                  8000원
                 </div>
               </div>
               <div className="flex items-center space-x-2">
@@ -344,7 +342,7 @@ export default function SeatSelection({
                             className={`
                               w-10 h-10 rounded-lg text-xs font-bold transition-all duration-200 border-2 relative
                               ${
-                                seat.isBooked === "Y"
+                                seat.isBooked !== "F"
                                   ? "bg-gray-600 border-gray-700 text-gray-400 cursor-not-allowed"
                                   : seat.isSelected
                                   ? "bg-red-500 border-red-400 text-white shadow-lg transform scale-105 shadow-red-500/50"
@@ -352,9 +350,9 @@ export default function SeatSelection({
                               }
                             `}
                             onClick={() => handleSeatClick(seat)}
-                            disabled={seat.isBooked === "Y"}
+                            disabled={seat.isBooked !== "F"}
                             title={`${seat.columnNumber} ${
-                              seat.isBooked === "Y"
+                              seat.isBooked !== "F"
                                 ? "(예약됨)"
                                 : seat.isSelected
                                 ? "(선택됨)"
@@ -367,7 +365,7 @@ export default function SeatSelection({
                             {/* 좌석 등받이 효과 */}
                             <div
                               className={`absolute -top-1 left-1 right-1 h-2 rounded-t-lg ${
-                                seat.isBooked === "Y"
+                                seat.isBooked !== "F"
                                   ? "bg-gray-700"
                                   : seat.isSelected
                                   ? "bg-red-600"
@@ -391,7 +389,7 @@ export default function SeatSelection({
                             className={`
                               w-10 h-10 rounded-lg text-xs font-bold transition-all duration-200 border-2 relative
                               ${
-                                seat.isBooked === "Y"
+                                seat.isBooked !== "F"
                                   ? "bg-gray-600 border-gray-700 text-gray-400 cursor-not-allowed"
                                   : seat.isSelected
                                   ? "bg-red-500 border-red-400 text-white shadow-lg transform scale-105 shadow-red-500/50"
@@ -399,9 +397,9 @@ export default function SeatSelection({
                               }
                             `}
                             onClick={() => handleSeatClick(seat)}
-                            disabled={seat.isBooked === "Y"}
+                            disabled={seat.isBooked !== "F"}
                             title={`${seat.columnNumber} ${
-                              seat.isBooked === "Y"
+                              seat.isBooked !== "F"
                                 ? "(예약됨)"
                                 : seat.isSelected
                                 ? "(선택됨)"
@@ -414,7 +412,7 @@ export default function SeatSelection({
                             {/* 좌석 등받이 효과 */}
                             <div
                               className={`absolute -top-1 left-1 right-1 h-2 rounded-t-lg ${
-                                seat.isBooked === "Y"
+                                seat.isBooked !== "F"
                                   ? "bg-gray-700"
                                   : seat.isSelected
                                   ? "bg-red-600"

@@ -1,5 +1,5 @@
 "use client";
-
+//const [isLoggedIn, setIsLoggedIn] = useState(true); 이거 임의로 true로함.
 import { useState, useEffect } from "react";
 
 import AllMoviesSchedule from "@/components/movie/all-movies-schedule";
@@ -12,49 +12,61 @@ import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal"
 import type { Movie, Genre } from "@/types/movie/Movie";
 import type { Schedule } from "@/types/theater/Schedule";
 import type { Seat } from "@/types/theater/Seat";
-import { sampleSchedules } from "@/types/theater/Schedule";
-import { sampleMovies } from "@/types/movie/Movie";
+// import { sampleSchedules } from "@/types/theater/Schedule";
+// import { sampleMovies } from "@/types/movie/Movie";
 
-const generateSeats = (totalSeats: number): Seat[] => {
-  const seats: Seat[] = [];
-  const rows = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
-  const seatsPerRow = Math.ceil(totalSeats / rows.length);
-
-  for (let i = 0; i < rows.length; i++) {
-    const currentRowSeats = Math.min(seatsPerRow, totalSeats - seats.length);
-    if (currentRowSeats <= 0) break;
-
-    for (let j = 1; j <= currentRowSeats; j++) {
-      seats.push({
-        seatId: i * seatsPerRow + j,
-        rowNumber: i + 1,
-        columnNumber: j,
-        isBooked: Math.random() < 0.15 ? "Y" : "N",
-        isSelected: false,
-      });
-    }
-  }
-
-  return seats;
-};
-
-type MovieWithGenres = {
-  movie: Movie;
-  genres: Genre[];
-
-};
+// const generateSeats = (totalSeats: number): Seat[] => {
+//   const seats: Seat[] = [];
+//   const rows = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+//   const seatsPerRow = Math.ceil(totalSeats / rows.length);
+//
+//   for (let i = 0; i < rows.length; i++) {
+//     const currentRowSeats = Math.min(seatsPerRow, totalSeats - seats.length);
+//     if (currentRowSeats <= 0) break;
+//
+//     for (let j = 1; j <= currentRowSeats; j++) {
+//       seats.push({
+//         seatId: i * seatsPerRow + j,
+//         rowNumber: i + 1,
+//         columnNumber: j,
+//         isBooked: Math.random() < 0.15 ? "Y" : "N",
+//         isSelected: false,
+//       });
+//     }
+//   }
+//
+//   return seats;
+// };
+//
+// type MovieWithGenres = {
+//   movie: Movie;
+//   genres: Genre[];
+// };
 
 
 
 export default function BookingPage() {
-  const [moviesWithGenres, setMoviesWithGenres] = useState<MovieWithGenres[]>([]);
+  const [moviesWithGenres, setMoviesWithGenres] = useState<Movie[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   useEffect(() => {
     const fetchMovies = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`);
         const data = await res.json(); // 이게 MovieWithGenres[] 타입
-        setMoviesWithGenres(data);
+        const movie_list = data.map((item) => {
+          item.movie.genres = item.genres;
+          return item.movie;
+        });
+        console.log("////////")
+        console.log(movie_list);
+        console.log("///////////")
+        setMoviesWithGenres(movie_list);
+        /**
+         * data는 리스트
+         * {movie, genre[]}
+         * ->
+         * movie << 요기 안에 genre를 삽입
+         */
         console.log("받은 영화 리스트:", data);
       } catch (error) {
         console.error("영화 목록 로드 실패:", error);
@@ -70,16 +82,18 @@ export default function BookingPage() {
       const data = await res.json(); // Schedule[] 형태라고 가정
       setSchedules(data);
       console.log(`영화 ID ${movieId}의 스케줄:`, data);
+      console.log("////");
+      console.log(data[0]);
     } catch (err) {
       console.error("스케줄 조회 실패:", err);
     }
   };
-  useEffect(() => {
-    fetchScheduleForMovie(1); // movieId = 1 테스트
-  }, []);
-  useEffect(() => {
-    console.log("🔄 스케줄 상태 변경됨:", schedules);
-  }, [schedules]);
+  // useEffect(() => {
+  //   fetchScheduleForMovie(1); // movieId = 1 테스트
+  // }, []);
+  // useEffect(() => {
+  //   console.log("🔄 스케줄 상태 변경됨:", schedules);
+  // }, [schedules]);
 
   const [currentStep, setCurrentStep] = useState<
     "datetime" | "seats" | "payment"
@@ -91,11 +105,12 @@ export default function BookingPage() {
   const [selectedSeats, setSelectedSeats] = useState<Seat[]>([]);
   const [ticketCounts, setTicketCounts] = useState({
     adult: 0,
-    teen: 0,
     child: 0,
   });
+  const [ticektId, setTicketId] = useState<number[]>([]);
   const [seats, setSeats] = useState<Seat[]>([]);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // 임의로 true로 변경
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
@@ -103,9 +118,34 @@ export default function BookingPage() {
     useState(false);
 
   useEffect(() => {
-    if (selectedShowTime) {
-      setSeats(generateSeats(selectedShowTime.availableSeatCount));
-    }
+    const fetchAvailableSeats = async () => {
+      if (!selectedShowTime) return;
+
+      try {
+        // 좌석 API 호출
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/${selectedShowTime.scheduleId}/available-seats`);
+        const data = await res.json();
+
+        // 좌석 생성 (예: data.availableSeatCount가 있다고 가정)
+        console.log("===시트===")
+        console.log(data);
+        console.log("===시트===")
+        setSeats(data);
+
+        // 필요하면 추가적으로 영화 리스트 처리 로직 유지
+        // const movie_list = data.map((item) => {
+        //   item.movie.genres = item.genres;
+        //   return item.movie;
+        // });
+        // setMoviesWithGenres(movie_list);
+
+        console.log("가져온 좌석 정보:", data);
+      } catch (error) {
+        console.error("좌석 정보 로드 실패:", error);
+      }
+    };
+
+    fetchAvailableSeats();
   }, [selectedShowTime]);
 
   const handleShowTimeSelect = (showTime: Schedule, movie: Movie) => {
@@ -129,13 +169,52 @@ export default function BookingPage() {
     setSelectedSeats(newSelectedSeats);
   };
 
-  const handleSeatConfirm = (
-    seats: Seat[],
-    counts: { adult: number; teen: number; child: number }
+  const handleSeatConfirm = async (
+      seats: Seat[],
+      counts: { adult: number; child: number }
   ) => {
     setSelectedSeats(seats);
     setTicketCounts(counts);
-    setCurrentStep("payment");
+//const [ticektId, setTicketId] = useState<number[]>([]);
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-temporal-ticket`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          customerId: 1,
+          scheduleId: selectedShowTime?.scheduleId,
+          seatIds: seats.map((seat) => seat.seatId),
+          adultNumber: counts.adult,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`서버 응답 오류: ${response.status}`);
+      }
+
+      const result: {
+        ticketId: number;
+        seatId: number;
+        audienceType: string;
+        bookingDatetime: string;
+        scheduleId: number;
+        paymentId: number;
+      }[] = await response.json();
+
+      // ticketId만 추출해서 상태 업데이트
+      const ids = result.map((ticket) => ticket.ticketId);
+      setTicketId(ids);
+
+      console.log("임시 티켓 생성 성공:", result);
+      console.log("티켓 ID 목록:", ids);
+      setCurrentStep("payment");
+    } catch (error) {
+      console.error("임시 티켓 생성 실패:", error);
+      alert("다시시도해주세용");
+    }
+
   };
 
   const handlePaymentComplete = () => {
@@ -236,11 +315,8 @@ export default function BookingPage() {
 
         {currentStep === "datetime" && (
           <AllMoviesSchedule
-              movies={moviesWithGenres.map((item) => ({
-                ...item.movie,
-                genres: item.genres, // Genre[]
-              }))}
-            schedule={sampleSchedules}
+              movies={moviesWithGenres}
+            schedule={schedules}
             onShowTimeSelect={handleShowTimeSelect}
               onMovieSelect={fetchScheduleForMovie}
           />
