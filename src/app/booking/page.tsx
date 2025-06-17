@@ -88,6 +88,7 @@ export default function BookingPage() {
       console.error("스케줄 조회 실패:", err);
     }
   };
+
   // useEffect(() => {
   //   fetchScheduleForMovie(1); // movieId = 1 테스트
   // }, []);
@@ -117,34 +118,35 @@ export default function BookingPage() {
   const [showGuestBookingCheckModal, setShowGuestBookingCheckModal] =
     useState(false);
 
+  const fetchAvailableSeats = async () => {
+    if (!selectedShowTime) return;
+
+    try {
+      // 좌석 API 호출
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/${selectedShowTime.scheduleId}/available-seats`);
+      const data = await res.json();
+
+      // 좌석 생성 (예: data.availableSeatCount가 있다고 가정)
+      console.log("===시트===")
+      console.log(data);
+      console.log("===시트===")
+      setSeats(data);
+
+      // 필요하면 추가적으로 영화 리스트 처리 로직 유지
+      // const movie_list = data.map((item) => {
+      //   item.movie.genres = item.genres;
+      //   return item.movie;
+      // });
+      // setMoviesWithGenres(movie_list);
+
+      console.log("가져온 좌석 정보:", data);
+    } catch (error) {
+      console.error("좌석 정보 로드 실패:", error);
+    }
+  }
+
+
   useEffect(() => {
-    const fetchAvailableSeats = async () => {
-      if (!selectedShowTime) return;
-
-      try {
-        // 좌석 API 호출
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/${selectedShowTime.scheduleId}/available-seats`);
-        const data = await res.json();
-
-        // 좌석 생성 (예: data.availableSeatCount가 있다고 가정)
-        console.log("===시트===")
-        console.log(data);
-        console.log("===시트===")
-        setSeats(data);
-
-        // 필요하면 추가적으로 영화 리스트 처리 로직 유지
-        // const movie_list = data.map((item) => {
-        //   item.movie.genres = item.genres;
-        //   return item.movie;
-        // });
-        // setMoviesWithGenres(movie_list);
-
-        console.log("가져온 좌석 정보:", data);
-      } catch (error) {
-        console.error("좌석 정보 로드 실패:", error);
-      }
-    };
-
     fetchAvailableSeats();
   }, [selectedShowTime]);
 
@@ -212,6 +214,7 @@ export default function BookingPage() {
       setCurrentStep("payment");
     } catch (error) {
       console.error("임시 티켓 생성 실패:", error);
+      fetchAvailableSeats();
       alert("다시시도해주세용");
     }
 
@@ -228,7 +231,15 @@ export default function BookingPage() {
     setSelectedMovie(null);
   };
 
-  const handleBackToSeats = () => {
+  const handleBackToSeats = async () => {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/delete-temporary-tickets`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      }, 
+      body: JSON.stringify({'ticketIds': ticektId, })
+    });
+    setTicketId([]);
     setCurrentStep("seats");
   };
 
@@ -343,6 +354,7 @@ export default function BookingPage() {
             schedule={selectedShowTime}
             selectedSeats={selectedSeats}
             ticketCounts={ticketCounts}
+            ticketId={ticektId}
             isLoggedIn={isLoggedIn}
             onPaymentComplete={handlePaymentComplete}
             onBack={handleBackToSeats}
