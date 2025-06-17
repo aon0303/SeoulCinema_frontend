@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,12 +22,51 @@ interface PaymentPageProps {
   movie: Movie;
   schedule: Schedule;
   selectedSeats: Seat[];
-  ticketCounts: { adult: number; teen: number; child: number };
+  ticketCounts: { adult: number; child: number };
+  ticketId: number[];
   isLoggedIn: boolean;
   onPaymentComplete: () => void;
   onBack: () => void;
 }
 
+type Coupon = {
+  id : number;
+  name : string;
+  discount : number;
+  maxDiscount: number;
+}
+
+type Payment = {
+  "paymentId": number,
+  "paymentAmount": number,
+  "paymentMethod": string,
+  "approvalNumber": number,
+  "paymentStatus": string,
+  "paymentDate": string,
+  "discountAmount": number,
+  "usedPoints": number,
+  "paymentKey": string,
+}
+
+//const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`);
+/**http://localhost:8081/coupons/my-coupons/usable get요청시 다음과 같이 반환환
+ * [
+  {
+    "issueId": 1,
+    "couponId": 2,
+    "couponName": "신규가입쿠폰",
+    "couponDescription": "신규 회원가입 환영 쿠폰",
+    "startDate": "2025-06-12",
+    "endDate": "2025-09-12",
+    "customerInputId": "tlsdla1235",
+    "customerName": "홍길동",
+    "issuedAt": "2025-06-12T12:35:09.321192",
+    "isUsed": false,
+    "usedAt": null,
+    "isUsable": true
+  }
+]
+ */
 // 샘플 쿠폰 데이터
 const availableCoupons = [
   { id: 1, name: "영화 관람료 20% 할인", discount: 0.2, maxDiscount: 5000 },
@@ -39,22 +78,55 @@ export default function PaymentPage({
   schedule,
   selectedSeats,
   ticketCounts,
+  ticketId,
   isLoggedIn,
   onPaymentComplete,
   onBack,
 }: PaymentPageProps) {
+  const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>([])
   const [selectedCoupon, setSelectedCoupon] = useState<string>("");
+  const [totalPoints, setTotalPoints] = useState(0);
   const [usePoints, setUsePoints] = useState(0);
+  const [paymentInfo, setPaymentInfo] = useState<Payment>({"paymentId": 0,
+    "paymentAmount": 0,
+    "paymentMethod": "",
+    "approvalNumber": 0,
+    "paymentStatus": "",
+    "paymentDate": "",
+    "discountAmount": 0,
+    "usedPoints": 0,
+    "paymentKey": ""});
+
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [cardNumber, setCardNumber] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
-  const userPoints = 15420; // 샘플 포인트
 
+  //포인트 갱신
+//http://localhost:8081/api/customer/profile
+/**
+ * {
+  "customerId": 1,
+  "customerInputId": "tlsdla1235",
+  "customerName": "홍길동",
+  "birthDate": "1990-01-01",
+  "phone": "010-1234-5678",
+  "joinDate": "2025-06-12",
+  "points": 0,
+  "levelId": 1,
+  "levelName": "BASIC",
+  "rewardRate": 0
+}
+ */
+  // http://localhost:8081/coupons/temp
+  
+
+  const token = localStorage.getItem('token')
+  const clientKey = 'test_ck_LlDJaYngroGedo5KEp9KrezGdRpX'; // 발급받은 키
+  const tossPaymentsRef = useRef<any>(null);
 
   const originalPrice =
     ticketCounts.adult * 10000 +
-    ticketCounts.teen * 8000+
     ticketCounts.child * 8000;
 
   // 쿠폰 할인 계산
@@ -79,25 +151,121 @@ export default function PaymentPage({
   const totalDiscount = couponDiscount + pointsDiscount;
   const finalPrice = originalPrice - totalDiscount;
 
-  const handlePayment = () => {
-    if (!paymentMethod) {
-      alert("결제 수단을 선택해주세요.");
-      return;
-    }
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = 'https://js.tosspayments.com/v1';
+    script.async = true;
+    script.onload = () => {
+      tossPaymentsRef.current = (window as any).TossPayments(clientKey);
+    };
 
-    // 관람등급 확인 (임시로 성인으로 가정)
-    const userAge = 25; // 실제로는 사용자 생년월일에서 계산
-    const movieAgeLimit =
-      Number.parseInt(movie.viewRating.replace(/[^0-9]/g, "")) || 0;
+    document.body.appendChild(script);
 
-    if (userAge < movieAgeLimit) {
-      alert(`${movie.viewRating} 영화입니다. 관람이 제한됩니다.`);
-      return;
-    }
+    const fetchCoupons = async () => {
+      try {
+      
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/coupons/my-coupons/usable`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          }
+        });
+        const data = await res.json();
 
-    setShowPaymentModal(true);
+        // console.log("쿠폰 데이터")
+        // console.log(data)
+
+        const coupon_list = data.map((item) => {
+          const coupon: Coupon = {
+            id: item.couponId,
+            name: item.couponName,
+            discount: 3000,
+            maxDiscount: 3000,
+          }
+
+          return coupon
+
+        });
+
+        setAvailableCoupons(coupon_list);
+        // console.log("받은 쿠폰 리스트:", coupon_list);
+      } catch (error) {
+        console.error("쿠폰 받기 실패:", error);
+      }
+    };
+
+    const fetchPoints = async () => {
+      try {
+      
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/customer/profile`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          }
+        });
+        const data = await res.json();
+
+        console.log("프로필")
+        console.log(data)
+
+        // setTotalPoints(data.points);
+        setTotalPoints(1000);
+
+        console.log("받은 포인트:", data.points);
+      } catch (error) {
+        console.error("포인트 받기 실패:", error);
+      }
+    };
+
+    fetchCoupons();
+    fetchPoints();
+  }, []);
+
+  const handlePayment = async () => {
+    // setShowPaymentModal(true);
+
+    const token = localStorage.getItem('token')
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-payment`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      }, 
+      body: JSON.stringify({
+        'ticketIds': ticketId, 
+        'cardId' : 0,
+        'usePoint' : usePoints,
+        'discountAmout': couponDiscount,
+      })
+    });
+
+    const data = await res.json();
+
+    setPaymentInfo(data)
+
+    console.log("주문 정보")
+    console.log(data)
+
+    tossPaymentsRef.current.requestPayment('카드', {
+      amount: data.paymentAmount,
+      orderId: `payment${data.paymentId}`, // 백엔드에서 만든 orderId 사용
+      orderName: '영화 티켓',
+      customerName: '홍길동',
+      successUrl: 'http://localhost:8081/payment/success',
+      failUrl: 'http://localhost:8081/fail'
+    }).catch((error: any) => {
+      if (error.code === 'USER_CANCEL') {
+        alert('결제가 취소되었습니다.');
+      } else {
+        alert('에러 발생: ' + error.message);
+      }
+    });
+
   };
-
+// 원래 프론트와 백 <-> 통신은 엔드포인트간에 ResponseEntity로 해야함.
+//근데 현재상황 -> successUrl이 백으로 가버림 백은 여기서 반환을 redirect해도됨? 3000번 포트로 << 빌드해서 통합하면 문제 안되나?
   const processPayment = () => {
     if (!cardNumber || cardNumber.length < 16) {
       alert("올바른 카드번호를 입력해주세요.");
@@ -146,13 +314,13 @@ export default function PaymentPage({
                     .join(", ")}
                 </div>
                 <div>
-                  인원: 일반 {ticketCounts.adult}명, 청소년 {ticketCounts.teen}
-                  명, 어린이 {ticketCounts.child}명
+                  인원: 일반 {ticketCounts.adult}명, 어린이 {ticketCounts.child}명
                 </div>
               </div>
             </div>
             <Button variant="outline" onClick={onBack}>
               이전 단계
+              
             </Button>
           </div>
         </CardContent>
@@ -196,7 +364,7 @@ export default function PaymentPage({
                 <CardHeader>
                   <CardTitle>포인트 사용</CardTitle>
                   <div className="text-sm text-gray-600">
-                    보유 포인트: {userPoints.toLocaleString()}P
+                    보유 포인트: {totalPoints.toLocaleString()}P
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -210,18 +378,18 @@ export default function PaymentPage({
                         setUsePoints(
                           Math.min(
                             points,
-                            userPoints,
+                            totalPoints,
                             originalPrice - couponDiscount
                           )
                         );
                       }}
-                      max={Math.min(userPoints, originalPrice - couponDiscount)}
+                      max={Math.min(totalPoints, originalPrice - couponDiscount)}
                     />
                     <Button
                       variant="outline"
                       onClick={() =>
                         setUsePoints(
-                          Math.min(userPoints, originalPrice - couponDiscount)
+                          Math.min(totalPoints, originalPrice - couponDiscount)
                         )
                       }
                     >
@@ -234,7 +402,7 @@ export default function PaymentPage({
           )}
 
           {/* 결제 수단 */}
-          <Card>
+          {/* <Card>
             <CardHeader>
               <CardTitle>결제 수단</CardTitle>
             </CardHeader>
@@ -269,7 +437,7 @@ export default function PaymentPage({
                 </div>
               </RadioGroup>
             </CardContent>
-          </Card>
+          </Card> */}
         </div>
 
         {/* 결제 금액 */}
@@ -317,7 +485,7 @@ export default function PaymentPage({
               className="w-full"
               size="lg"
               onClick={handlePayment}
-              disabled={!paymentMethod || finalPrice <= 0}
+              // disabled={!paymentMethod || finalPrice <= 0}
             >
               {finalPrice.toLocaleString()}원 결제하기
             </Button>
@@ -376,3 +544,40 @@ export default function PaymentPage({
     </div>
   );
 }
+
+
+// <!DOCTYPE html>
+// <html>
+// <head>
+//     <meta charset="UTF-8">
+//     <title>TossPayments Test</title>
+//     <script src="https://js.tosspayments.com/v1"></script>
+// </head>
+// <body>
+// <h2>테스트 결제</h2>
+// <button id="payment-button">결제하기</button>
+
+// <script>
+//     const clientKey = 'test_ck_LlDJaYngroGedo5KEp9KrezGdRpX'; // 발급받은 클라이언트 키 입력
+
+//     const tossPayments = TossPayments(clientKey);
+
+//     document.getElementById('payment-button').addEventListener('click', function () {
+//         tossPayments.requestPayment('카드', {
+//             amount: 18000,
+//             orderId: 'paymenttttt2', // 백엔드에서 만든 orderId 사용
+//             orderName: '영화 티켓',
+//             customerName: '홍길동',
+//             successUrl: 'http://localhost:8081/payment/success',
+//             failUrl: 'http://localhost:8081/fail'
+//         }).catch(function (error) {
+//             if (error.code === 'USER_CANCEL') {
+//                 alert('결제가 취소되었습니다.');
+//             } else {
+//                 alert('에러 발생: ' + error.message);
+//             }
+//         });
+//     });
+// </script>
+// </body>
+// </html>
