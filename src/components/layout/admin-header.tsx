@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Shield, LogOut, Home } from "lucide-react"
+import { Shield, LogOut, Home, LayoutDashboard } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuthStore } from "@/stores/authStore"
@@ -30,36 +30,14 @@ export default function AdminHeader() {
             </div>
           </div>
 
-          {/* 네비게이션 */}
-          <nav className="hidden md:flex items-center space-x-6">
-            <Link href="/admin" className="hover:text-red-400 transition-colors">
-              대시보드
-            </Link>
-            <Link href="/admin/movies" className="hover:text-red-400 transition-colors">
-              영화 관리
-            </Link>
-            <Link href="/admin/actors" className="hover:text-red-400 transition-colors">
-              배우 관리
-            </Link>
-            <Link href="/admin/genres" className="hover:text-red-400 transition-colors">
-              장르 관리
-            </Link>
-            <Link href="/admin/theaters" className="hover:text-red-400 transition-colors">
-              상영관 관리
-            </Link>
-            <Link href="/admin/schedules" className="hover:text-red-400 transition-colors">
-              상영일정
-            </Link>
-            <Link href="/admin/coupons" className="hover:text-red-400 transition-colors">
-              쿠폰 관리
-            </Link>
-            <Link href="/admin/users" className="hover:text-red-400 transition-colors">
-              회원 관리
-            </Link>
-          </nav>
-
           {/* 우측 메뉴 */}
           <div className="flex items-center space-x-4">
+            <Link href="/admin">
+              <Button variant="ghost" size="sm" className="text-white hover:text-red-400">
+                <LayoutDashboard className="w-4 h-4 mr-2" />
+                대시보드
+              </Button>
+            </Link>
             <Link href="/">
               <Button variant="ghost" size="sm" className="text-white hover:text-red-400">
                 <Home className="w-4 h-4 mr-2" />
