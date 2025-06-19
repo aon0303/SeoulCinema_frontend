@@ -250,6 +250,11 @@ export const userApi = {
     body: JSON.stringify(userData),
   }),
   
+  // 사용자 삭제
+  deleteUser: (customerInputId: string) => apiCall(`/admin/users/${customerInputId}`, {
+    method: 'DELETE',
+  }),
+  
   // 사용자 등급 직접 변경 (관리자용)
   updateUserLevelDirect: (customerInputId: string, levelId: number) => 
     apiCall(`/admin/users/${customerInputId}/level?levelId=${levelId}`, {

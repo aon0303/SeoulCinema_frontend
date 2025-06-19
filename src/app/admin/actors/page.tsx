@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
@@ -17,13 +16,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Edit, Trash2, Search, User, Star, Loader2 } from "lucide-react"
+import { Plus, Edit, Trash2, Search, User, Star, Loader2, Calendar } from "lucide-react"
 import { actorApi } from "@/lib/api"
 
 interface Actor {
   actorId: number;
   actorName: string;
-  actorProfile?: string;
+  birthDate?: string;
 }
 
 export default function AdminActorsPage() {
@@ -38,7 +37,7 @@ export default function AdminActorsPage() {
 
   const [actorForm, setActorForm] = useState({
     actorName: "",
-    actorProfile: "",
+    birthDate: "",
   })
 
   const handleLogout = () => {
@@ -73,13 +72,17 @@ export default function AdminActorsPage() {
       setIsSaving(true)
       setError(null)
       
-      await actorApi.createActor(actorForm)
+      await actorApi.createActor({
+        actorName: actorForm.actorName,
+        birthDate: actorForm.birthDate ? actorForm.birthDate : null,
+      })
       await loadActors()
       
       setActorForm({
         actorName: "",
-        actorProfile: "",
+        birthDate: "",
       })
+      setIsAddDialogOpen(false)
       alert('배우가 등록되었습니다.')
     } catch (err) {
       setError('배우 등록 중 오류가 발생했습니다.')
@@ -93,7 +96,7 @@ export default function AdminActorsPage() {
     setEditingActor(actor)
     setActorForm({
       actorName: actor.actorName,
-      actorProfile: actor.actorProfile || "",
+      birthDate: actor.birthDate || "",
     })
   }
 
@@ -104,13 +107,16 @@ export default function AdminActorsPage() {
       setIsSaving(true)
       setError(null)
       
-      await actorApi.updateActor(editingActor.actorId, actorForm)
+      await actorApi.updateActor(editingActor.actorId, {
+        actorName: actorForm.actorName,
+        birthDate: actorForm.birthDate ? actorForm.birthDate : null,
+      })
       await loadActors()
       
       setEditingActor(null)
       setActorForm({
         actorName: "",
-        actorProfile: "",
+        birthDate: "",
       })
       alert('배우 정보가 수정되었습니다.')
     } catch (err) {
@@ -133,6 +139,19 @@ export default function AdminActorsPage() {
       setError('배우 삭제 중 오류가 발생했습니다.')
       console.error('Delete actor error:', err)
     }
+  }
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return '정보 없음'
+    try {
+      return new Date(dateString).toLocaleDateString()
+    } catch (e) {
+      return '날짜 형식 오류'
+    }
+  }
+
+  const handleViewActor = (actor: Actor) => {
+    setViewingActor(actor)
   }
 
   return (
@@ -180,13 +199,13 @@ export default function AdminActorsPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="actorProfile">프로필</Label>
-                    <Textarea
-                      id="actorProfile"
-                      value={actorForm.actorProfile}
-                      onChange={(e) => setActorForm({ ...actorForm, actorProfile: e.target.value })}
-                      placeholder="배우 프로필을 입력하세요 (선택사항)"
-                      rows={4}
+                    <Label htmlFor="birthDate">생년월일</Label>
+                    <Input
+                      id="birthDate"
+                      type="date"
+                      value={actorForm.birthDate}
+                      onChange={(e) => setActorForm({ ...actorForm, birthDate: e.target.value })}
+                      placeholder="YYYY-MM-DD"
                     />
                   </div>
                 </div>
@@ -194,7 +213,10 @@ export default function AdminActorsPage() {
                 <div className="flex justify-end space-x-2 mt-6">
                   <Button
                     variant="outline"
-                    onClick={() => setActorForm({ actorName: "", actorProfile: "" })}
+                    onClick={() => {
+                      setActorForm({ actorName: "", birthDate: "" })
+                      setIsAddDialogOpen(false)
+                    }}
                     disabled={isSaving}
                   >
                     취소
@@ -242,16 +264,25 @@ export default function AdminActorsPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredActors.map((actor) => (
-                <Card key={actor.actorId}>
+                <Card key={actor.actorId} className="overflow-hidden">
                   <CardContent className="p-6">
                     <div className="space-y-3">
                       <h3 className="text-xl font-bold">{actor.actorName}</h3>
-                      {actor.actorProfile && (
-                        <p className="text-gray-600 text-sm line-clamp-3">
-                          {actor.actorProfile}
-                        </p>
-                      )}
+                      
+                      <div className="flex items-center text-gray-600 text-sm">
+                        <Calendar className="w-4 h-4 mr-1" />
+                        <span>생년월일: {actor.birthDate ? formatDate(actor.birthDate) : '정보 없음'}</span>
+                      </div>
+                      
                       <div className="flex space-x-2 pt-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleViewActor(actor)}
+                        >
+                          <User className="w-4 h-4 mr-1" />
+                          상세
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -286,9 +317,45 @@ export default function AdminActorsPage() {
             </div>
           )}
 
+          {/* 배우 상세 모달 */}
+          {viewingActor && (
+            <Dialog open={!!viewingActor} onOpenChange={() => setViewingActor(null)}>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>{viewingActor.actorName}</DialogTitle>
+                  <DialogDescription>
+                    배우 상세 정보
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-4 mt-4">
+                  <div className="p-4 bg-gray-50 rounded-lg">
+                    <h4 className="font-semibold text-sm text-gray-500 mb-3">기본 정보</h4>
+                    <div className="space-y-2">
+                      <div className="flex items-center">
+                        <Calendar className="w-4 h-4 mr-2 text-gray-500" />
+                        <span className="font-medium">생년월일:</span>
+                        <span className="ml-2">{formatDate(viewingActor.birthDate)}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end mt-6">
+                  <Button
+                    variant="outline"
+                    onClick={() => setViewingActor(null)}
+                  >
+                    닫기
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+
           {/* 배우 수정 모달 */}
           {editingActor && (
-            <Dialog>
+            <Dialog open={!!editingActor} onOpenChange={(open) => !open && setEditingActor(null)}>
               <DialogContent className="max-w-lg">
                 <DialogHeader>
                   <DialogTitle>배우 정보 수정</DialogTitle>
@@ -314,12 +381,12 @@ export default function AdminActorsPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="edit-actorProfile">프로필</Label>
-                    <Textarea
-                      id="edit-actorProfile"
-                      value={actorForm.actorProfile}
-                      onChange={(e) => setActorForm({ ...actorForm, actorProfile: e.target.value })}
-                      rows={4}
+                    <Label htmlFor="edit-birthDate">생년월일</Label>
+                    <Input
+                      id="edit-birthDate"
+                      type="date"
+                      value={actorForm.birthDate}
+                      onChange={(e) => setActorForm({ ...actorForm, birthDate: e.target.value })}
                     />
                   </div>
                 </div>

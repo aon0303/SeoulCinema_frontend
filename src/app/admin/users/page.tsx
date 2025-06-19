@@ -164,8 +164,22 @@ export default function AdminUsersPage() {
   }
 
   const handleDeleteUser = (customerInputId: string) => {
-    if (confirm("정말로 이 회원을 삭제하시겠습니까?")) {
-      setError("회원 삭제 기능은 추후 구현 예정입니다.")
+    if (confirm("주의: 이 회원을 삭제하면 관련된 모든 데이터(리뷰, 티켓, 결제내역, 카드, 쿠폰 등)도 함께 삭제됩니다. 계속 진행하시겠습니까?")) {
+      setActionLoading(`delete-${customerInputId}`);
+      userApi.deleteUser(customerInputId)
+        .then(() => {
+          loadUsers();
+          // 성공 메시지 표시
+          const successMessage = "회원과 관련된 모든 데이터가 성공적으로 삭제되었습니다.";
+          alert(successMessage);
+        })
+        .catch((err) => {
+          console.error('Failed to delete user:', err);
+          setError(`회원 삭제에 실패했습니다: ${err instanceof Error ? err.message : '알 수 없는 오류'}`);
+        })
+        .finally(() => {
+          setActionLoading(null);
+        });
     }
   }
 
@@ -370,7 +384,11 @@ export default function AdminUsersPage() {
                             onClick={() => handleDeleteUser(user.customerInputId)}
                             disabled={!!actionLoading}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            {actionLoading === `delete-${user.customerInputId}` ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
                           </Button>
                         </div>
                       </div>
