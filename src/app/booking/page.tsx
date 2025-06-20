@@ -43,23 +43,23 @@ import type { Seat } from "@/types/theater/Seat";
 //   genres: Genre[];
 // };
 
-
-
 export default function BookingPage() {
   const [moviesWithGenres, setMoviesWithGenres] = useState<Movie[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   useEffect(() => {
     const fetchMovies = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`);
-        const data = await res.json(); // 이게 MovieWithGenres[] 타입
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`
+        );
+        const data: { movie: Movie; genres: Genre[] }[] = await res.json();
         const movie_list = data.map((item) => {
           item.movie.genres = item.genres;
           return item.movie;
         });
-        console.log("////////")
+        console.log("////////");
         console.log(movie_list);
-        console.log("///////////")
+        console.log("///////////");
         setMoviesWithGenres(movie_list);
         /**
          * data는 리스트
@@ -78,7 +78,9 @@ export default function BookingPage() {
 
   const fetchScheduleForMovie = async (movieId: number) => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/available-schedule?movieId=${movieId}`);
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/available-schedule?movieId=${movieId}`
+      );
       const data = await res.json(); // Schedule[] 형태라고 가정
       setSchedules(data);
       console.log(`영화 ID ${movieId}의 스케줄:`, data);
@@ -123,13 +125,15 @@ export default function BookingPage() {
 
     try {
       // 좌석 API 호출
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/${selectedShowTime.scheduleId}/available-seats`);
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/${selectedShowTime.scheduleId}/available-seats`
+      );
       const data = await res.json();
 
       // 좌석 생성 (예: data.availableSeatCount가 있다고 가정)
-      console.log("===시트===")
+      console.log("===시트===");
       console.log(data);
-      console.log("===시트===")
+      console.log("===시트===");
       setSeats(data);
 
       // 필요하면 추가적으로 영화 리스트 처리 로직 유지
@@ -143,8 +147,7 @@ export default function BookingPage() {
     } catch (error) {
       console.error("좌석 정보 로드 실패:", error);
     }
-  }
-
+  };
 
   useEffect(() => {
     fetchAvailableSeats();
@@ -172,25 +175,28 @@ export default function BookingPage() {
   };
 
   const handleSeatConfirm = async (
-      seats: Seat[],
-      counts: { adult: number; child: number }
+    seats: Seat[],
+    counts: { adult: number; child: number }
   ) => {
     setSelectedSeats(seats);
     setTicketCounts(counts);
-//const [ticektId, setTicketId] = useState<number[]>([]);
+    //const [ticektId, setTicketId] = useState<number[]>([]);
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-temporal-ticket`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          customerId: 1,
-          scheduleId: selectedShowTime?.scheduleId,
-          seatIds: seats.map((seat) => seat.seatId),
-          adultNumber: counts.adult,
-        }),
-      });
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-temporal-ticket`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            customerId: 1,
+            scheduleId: selectedShowTime?.scheduleId,
+            seatIds: seats.map((seat) => seat.seatId),
+            adultNumber: counts.adult,
+          }),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(`서버 응답 오류: ${response.status}`);
@@ -215,9 +221,8 @@ export default function BookingPage() {
     } catch (error) {
       console.error("임시 티켓 생성 실패:", error);
       fetchAvailableSeats();
-      alert("다시시도해주세용");
+      alert("다시 시도해주세요.");
     }
-
   };
 
   const handlePaymentComplete = () => {
@@ -232,13 +237,16 @@ export default function BookingPage() {
   };
 
   const handleBackToSeats = async () => {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/delete-temporary-tickets`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      }, 
-      body: JSON.stringify({'ticketIds': ticektId, })
-    });
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/delete-temporary-tickets`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ticketIds: ticektId }),
+      }
+    );
     setTicketId([]);
     setCurrentStep("seats");
   };
@@ -326,10 +334,10 @@ export default function BookingPage() {
 
         {currentStep === "datetime" && (
           <AllMoviesSchedule
-              movies={moviesWithGenres}
+            movies={moviesWithGenres}
             schedule={schedules}
             onShowTimeSelect={handleShowTimeSelect}
-              onMovieSelect={fetchScheduleForMovie}
+            onMovieSelect={fetchScheduleForMovie}
           />
         )}
 

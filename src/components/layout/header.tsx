@@ -1,7 +1,15 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { User, LogIn, UserPlus, Film, Calendar, Gift, Shield } from "lucide-react";
+import {
+  User,
+  LogIn,
+  UserPlus,
+  Film,
+  Calendar,
+  Gift,
+  Shield,
+} from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
@@ -19,7 +27,7 @@ export default function Header() {
     useState(false);
 
   const isLoggedIn = !!user;
-  const isAdmin = user?.authority === 'ADMIN';
+  const isAdmin = user?.authority === "ADMIN";
 
   const handleLogout = () => {
     logout();
@@ -51,7 +59,7 @@ export default function Header() {
                     `${user.customerName}님`
                   )}
                 </span>
-                
+
                 {isAdmin && (
                   <Link href="/admin">
                     <Button variant="outline" size="sm">
@@ -60,7 +68,7 @@ export default function Header() {
                     </Button>
                   </Link>
                 )}
-                
+
                 {!isAdmin && (
                   <Link href="/mypage">
                     <Button variant="outline" size="sm">
@@ -69,7 +77,7 @@ export default function Header() {
                     </Button>
                   </Link>
                 )}
-                
+
                 <Button variant="outline" size="sm" onClick={handleLogout}>
                   <LogIn className="w-4 h-4 mr-2" />
                   로그아웃
@@ -103,17 +111,20 @@ export default function Header() {
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center space-x-8">
               <Link href="/" className="text-sm font-medium hover:text-primary">
-                홈
-              </Link>
-              <Link href="/movies" className="text-sm font-medium hover:text-primary">
                 <Film className="w-4 h-4 inline mr-1" />
                 영화
               </Link>
-              <Link href="/booking" className="text-sm font-medium hover:text-primary">
+              <Link
+                href="/booking"
+                className="text-sm font-medium hover:text-primary"
+              >
                 <Calendar className="w-4 h-4 inline mr-1" />
                 예매
               </Link>
-              <Link href="/coupons" className="text-sm font-medium hover:text-primary">
+              <Link
+                href="/benefits"
+                className="text-sm font-medium hover:text-primary"
+              >
                 <Gift className="w-4 h-4 inline mr-1" />
                 쿠폰
               </Link>
