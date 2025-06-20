@@ -39,11 +39,8 @@ export default function SeatSelection({
   });
   const [currentSeats, setCurrentSeats] = useState<Seat[]>(seats);
 
-  const totalTickets =
-    ticketCounts.adult + ticketCounts.child;
-  const totalPrice =
-    ticketCounts.adult * 10000 +
-    ticketCounts.child * 8000;
+  const totalTickets = ticketCounts.adult + ticketCounts.child;
+  const totalPrice = ticketCounts.adult * 10000 + ticketCounts.child * 8000;
 
   useEffect(() => {
     setCurrentSeats(seats);
@@ -140,11 +137,11 @@ export default function SeatSelection({
             <div className="flex items-center space-x-4">
               <img
                 src={movie.imageUrl || "/placeholder.svg"}
-                alt={movie.title}
+                alt={movie.movieName}
                 className="w-16 h-20 object-cover rounded"
               />
               <div>
-                <h2 className="font-semibold">{movie.title}</h2>
+                <h2 className="font-semibold">{movie.movieName}</h2>
                 <p className="text-sm text-gray-600">
                   {schedule.scheduleDate} {schedule.scheduleEndTime} |{" "}
                   {schedule.theaterId}
@@ -168,9 +165,7 @@ export default function SeatSelection({
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-medium">일반</span>
-                <div className="text-sm text-gray-500">
-                  10000원
-                </div>
+                <div className="text-sm text-gray-500">10000원</div>
               </div>
               <div className="flex items-center space-x-2">
                 <Button
@@ -224,9 +219,7 @@ export default function SeatSelection({
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-medium">어린이</span>
-                <div className="text-sm text-gray-500">
-                  8000원
-                </div>
+                <div className="text-sm text-gray-500">8000원</div>
               </div>
               <div className="flex items-center space-x-2">
                 <Button

@@ -18,8 +18,8 @@ interface AllMoviesScheduleProps {
 export default function AllMoviesSchedule({
   movies,
   schedule,
-  onShowTimeSelect, onMovieSelect,
-
+  onShowTimeSelect,
+  onMovieSelect,
 }: AllMoviesScheduleProps) {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
@@ -103,12 +103,12 @@ export default function AllMoviesSchedule({
                 >
                   <img
                     src={movie.imageUrl || "/placeholder.svg"}
-                    alt={movie.title}
+                    alt={movie.movieName}
                     className="w-32 h-44 object-cover rounded mx-auto shadow-md"
                   />
                   <div className="text-center space-y-2">
                     <div className="font-semibold text-sm leading-tight">
-                      {movie.title}
+                      {movie.movieName}
                     </div>
                     <div className="flex items-center justify-center space-x-1">
                       <Badge variant="secondary" className="text-xs">
@@ -126,100 +126,88 @@ export default function AllMoviesSchedule({
         </CardContent>
       </Card>
       {/* 영화별 상영시간 */}
-      {selectedDate && (
+      {selectedDate && selectedMovie && (
         <div className="space-y-4">
           <h2 className="text-xl font-semibold">상영 시간표</h2>
-          {getMovieSchedules().map(({ movie, schedule: movieShowTimes }) => (
-            <Card key={movie.movieId}>
-              <CardContent className="p-6">
-                <div className="flex items-start space-x-4">
-                  {/* 영화 포스터 */}
-                  <img
-                    src={movie.imageUrl || "/placeholder.svg"}
-                    alt={movie.movieName}
-                    className="w-20 h-28 object-cover rounded"
-                  />
-
-                  {/* 영화 정보 */}
-                  <div className="flex-1">
-                    <div className="mb-3">
-                      <h3 className="text-lg font-semibold mb-2">
-                        {movie.movieName}
-                      </h3>
-                      <div className="flex items-center space-x-2">
-                        <Badge variant="outline">{movie.viewRating}</Badge>
-                        <Badge variant="outline">{movie.genres}</Badge>
-                        <Badge variant="outline">{movie.runningTime}분</Badge>
-                      </div>
-                    </div>
-
-              {/* 영화 정보 */}
-              <div className="flex-1">
-                <div className="mb-3">
-                  <h3 className="text-lg font-semibold mb-2">
-                    {selectedMovie.title}
-                  </h3>
-                  <div className="flex items-center space-x-2">
-                    <Badge variant="outline">{selectedMovie.viewRating}</Badge>
-                    {selectedMovie.genres?.map((genre) => (
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-start space-x-4">
+                {/* 영화 포스터 */}
+                <img
+                  src={selectedMovie.imageUrl || "/placeholder.svg"}
+                  alt={selectedMovie.movieName}
+                  className="w-20 h-28 object-cover rounded"
+                />
+                {/* 영화 정보 */}
+                <div className="flex-1">
+                  <div className="mb-3">
+                    <h3 className="text-lg font-semibold mb-2">
+                      {selectedMovie.movieName}
+                    </h3>
+                    <div className="flex items-center space-x-2">
+                      <Badge variant="outline">
+                        {selectedMovie.viewRating}
+                      </Badge>
+                      {selectedMovie.genres?.map((genre) => (
                         <Badge key={genre.genreId} variant="outline">
                           {genre.genreName}
                         </Badge>
-                    ))}
-                    <Badge variant="outline">
-                      {selectedMovie.runningTime}분
-                    </Badge>
+                      ))}
+                      <Badge variant="outline">
+                        {selectedMovie.runningTime}분
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    {formatDate(selectedDate)} ({formatWeekday(selectedDate)})
                   </div>
                 </div>
-                <div className="text-sm text-gray-600">
-                  {formatDate(selectedDate)} ({formatWeekday(selectedDate)})
-                </div>
               </div>
-            </div>
-
-            {/* 상영시간 목록 */}
-            {getShowTimes().length > 0 ? (
-              <div className="space-y-2">
-                <h4 className="font-medium text-gray-700">상영시간</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {getShowTimes().map((schedule) => (
-                    <div
-                      key={schedule.scheduleId}
-                      className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer transition-colors"
-                      onClick={() => onShowTimeSelect(schedule, selectedMovie)}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="font-semibold text-lg">
-                          {schedule.scheduleStartTime}
+              {/* 상영시간 목록 */}
+              {getShowTimes().length > 0 ? (
+                <div className="space-y-2 mt-6">
+                  <h4 className="font-medium text-gray-700">상영시간</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {getShowTimes().map((schedule) => (
+                      <div
+                        key={schedule.scheduleId}
+                        className="border rounded-lg p-3 hover:bg-gray-50 cursor-pointer transition-colors"
+                        onClick={() =>
+                          onShowTimeSelect(schedule, selectedMovie)
+                        }
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="font-semibold text-lg">
+                            {schedule.scheduleStartTime}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            ~{schedule.scheduleEndTime}
+                          </div>
                         </div>
-                        <div className="text-sm text-gray-500">
-                          ~{schedule.scheduleEndTime}
+                        <div className="flex items-center justify-between text-sm text-gray-600">
+                          <div className="flex items-center space-x-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>{schedule.theaterName}</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Users className="w-3 h-3" />
+                            <span>{schedule.availableSeatCount}석</span>
+                          </div>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between text-sm text-gray-600">
-                        <div className="flex items-center space-x-1">
-                          <MapPin className="w-3 h-3" />
-                          <span>{schedule.theaterName}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Users className="w-3 h-3" />
-                          <span>{schedule.availableSeatCount}석</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-gray-500">
-                  선택한 영화와 날짜에 상영시간이 없습니다.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">
+                    선택한 영화와 날짜에 상영시간이 없습니다.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );
