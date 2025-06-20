@@ -102,6 +102,9 @@ export const useAuthStore = create<AuthStore>()(
           set({ isLoading: true, error: null });
           
           const response = await apiGuestLogin(data);
+
+          console.log("비회원 로그인 응답")
+          console.log(response)
           
           const user: User = {
             customerInputId: response.customerInputId,

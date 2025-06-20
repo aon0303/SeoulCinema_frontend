@@ -20,6 +20,7 @@ interface LoginModalProps {
 
 export default function LoginModal({
   onClose,
+  onLogin,
   onSignupClick,
   onGuestBookingClick,
   onGuestBookingCheckClick,
@@ -57,6 +58,7 @@ export default function LoginModal({
       
       // 로그인 성공 시 모달 닫기
       setFormData({ customerInputId: "", customerPw: "" });
+      onLogin(formData.customerInputId, formData.customerPw)
       onClose();
       
       // 관리자인 경우 관리자 페이지로 리다이렉트
