@@ -73,6 +73,7 @@ const apiRequest = async <T>(
     if (contentType && contentType.includes("application/json")) {
       const result = await response.json();
       console.log("📦 JSON Response:", result);
+      console.log("토큰: ", result.token);
       return result;
     } else {
       const result = (await response.text()) as T;

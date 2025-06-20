@@ -1,23 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import SearchBar from "@/components/common/search-bar";
 import MovieChart from "@/components/movie/movie-chart";
 import MovieDetail from "@/components/movie/movie-detail";
 import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import { useAuthStore } from "@/stores/authStore";
 import type { Movie } from "@/types/movie/Movie";
-import { sampleMovies } from "@/types/movie/Movie";
 
 export default function HomePage() {
   const { user } = useAuthStore();
+  const [movies, setMovies] = useState<Movie[]>([]);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("전체");
   const [showUpcoming, setShowUpcoming] = useState(false);
-  
+  const [isLoading, setIsLoading] = useState(true);
+
   const isLoggedIn = !!user;
+
+  useEffect(() => {
+    const fetchMovies = async () => {
+      try {
+        const res = await fetch("http://localhost:8080/api/movies/recent");
+
+        if (!res.ok) throw new Error("Failed to fetch movies");
+
+        const data = await res.json();
+        setMovies(data);
+        console.log("영화 데이터:", data);
+      } catch (error) {
+        console.error("Error fetching movies:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchMovies();
+  }, []);
 
   const handleMovieClick = (movie: Movie) => {
     setSelectedMovie(movie);
@@ -46,19 +67,24 @@ export default function HomePage() {
       <SearchBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        movies={sampleMovies}
+        movies={movies}
       />
-
-      <MovieChart
-        movies={sampleMovies}
-        searchQuery={searchQuery}
-        selectedGenre={selectedGenre}
-        showUpcoming={showUpcoming}
-        onGenreChange={setSelectedGenre}
-        onUpcomingToggle={setShowUpcoming}
-        onMovieClick={handleMovieClick}
-        onBookingClick={handleBookingClick}
-      />
+      {isLoading ? (
+        <div className="flex justify-center items-center h-screen">
+          <div className="animate-spin rounded-full h-24 w-24 border-t-2 border-b-2 border-gray-900"></div>
+        </div>
+      ) : (
+        <MovieChart
+          movies={movies}
+          searchQuery={searchQuery}
+          selectedGenre={selectedGenre}
+          showUpcoming={showUpcoming}
+          onGenreChange={setSelectedGenre}
+          onUpcomingToggle={setShowUpcoming}
+          onMovieClick={handleMovieClick}
+          onBookingClick={handleBookingClick}
+        />
+      )}
 
       {selectedMovie && !showGuestBookingModal && (
         <MovieDetail
@@ -75,12 +101,19 @@ export default function HomePage() {
 
       {showGuestBookingModal && selectedMovie && (
         <GuestBookingModal
-          movie={selectedMovie}
           onClose={() => {
             setShowGuestBookingModal(false);
             setSelectedMovie(null);
           }}
           onGuestBooking={handleGuestBooking}
+          onLoginClick={() => {
+            setShowGuestBookingModal(false);
+            setSelectedMovie(null);
+          }}
+          onGuestBookingCheckClick={() => {
+            setShowGuestBookingModal(false);
+            setSelectedMovie(null);
+          }}
         />
       )}
     </div>
