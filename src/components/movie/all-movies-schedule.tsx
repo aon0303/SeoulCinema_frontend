@@ -55,10 +55,20 @@ export default function AllMoviesSchedule({
       });
     }
   };
+
   const formatWeekday = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString("ko-KR", { weekday: "short" });
   };
+
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const hours = (`0${date.getHours()}`).slice(-2);
+    const minutes = (`0${date.getMinutes()}`).slice(-2);
+
+    return `${hours}:${minutes}`;
+};
+
 
   // 선택된 영화와 날짜의 상영시간 조회
   const getShowTimes = () => {
@@ -125,6 +135,38 @@ export default function AllMoviesSchedule({
           </div>
         </CardContent>
       </Card>
+
+      {/* 날짜 선택 - 영화 선택 후에만 표시 */}
+      {selectedMovie && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Calendar className="w-5 h-5" />
+              <span>날짜 선택</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-7 gap-2">
+              {getAvailableDates().map((date) => (
+                <Button
+                  key={date}
+                  variant={selectedDate === date ? "default" : "outline"}
+                  className="h-16 flex flex-col"
+                  onClick={() => setSelectedDate(date)}
+                >
+                  <span className="text-sm font-medium">
+                    {formatDate(date)}
+                  </span>
+                  <span className="text-xs text-gray-500">
+                    {formatWeekday(date)}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
       {/* 영화별 상영시간 */}
       {selectedDate && selectedMovie && (
         <div className="space-y-4">
@@ -178,10 +220,10 @@ export default function AllMoviesSchedule({
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="font-semibold text-lg">
-                            {schedule.scheduleStartTime}
+                            {`시작 시간: ${formatTime(schedule.scheduleStartTime)}`}
                           </div>
                           <div className="text-sm text-gray-500">
-                            ~{schedule.scheduleEndTime}
+                            {`종료 시간: ${formatTime(schedule.scheduleEndTime)}`}
                           </div>
                         </div>
                         <div className="flex items-center justify-between text-sm text-gray-600">

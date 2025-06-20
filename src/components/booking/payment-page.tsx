@@ -253,8 +253,8 @@ export default function PaymentPage({
       orderId: `payment${data.paymentId}`, // 백엔드에서 만든 orderId 사용
       orderName: '영화 티켓',
       customerName: '홍길동',
-      successUrl: 'http://localhost:8081/payment/success',
-      failUrl: 'http://localhost:8081/fail'
+      successUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL}/payment/success`,
+      failUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL}/fail`
     }).catch((error: any) => {
       if (error.code === 'USER_CANCEL') {
         alert('결제가 취소되었습니다.');

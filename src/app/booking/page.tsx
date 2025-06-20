@@ -12,6 +12,7 @@ import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal"
 import type { Movie, Genre } from "@/types/movie/Movie";
 import type { Schedule } from "@/types/theater/Schedule";
 import type { Seat } from "@/types/theater/Seat";
+import { useAuthStore } from "@/stores/authStore";
 // import { sampleSchedules } from "@/types/theater/Schedule";
 // import { sampleMovies } from "@/types/movie/Movie";
 
@@ -44,8 +45,13 @@ import type { Seat } from "@/types/theater/Seat";
 // };
 
 export default function BookingPage() {
+
+  const { user } = useAuthStore();
+
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [moviesWithGenres, setMoviesWithGenres] = useState<Movie[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+
   useEffect(() => {
     const fetchMovies = async () => {
       try {
@@ -68,12 +74,16 @@ export default function BookingPage() {
          * movie << 요기 안에 genre를 삽입
          */
         console.log("받은 영화 리스트:", data);
+        console.log("//////")
+        console.log("asdf",schedules)
       } catch (error) {
         console.error("영화 목록 로드 실패:", error);
       }
     };
 
     fetchMovies();
+
+    setIsLoggedIn(!!user)
   }, []);
 
   const fetchScheduleForMovie = async (movieId: number) => {
@@ -113,7 +123,6 @@ export default function BookingPage() {
   const [ticektId, setTicketId] = useState<number[]>([]);
   const [seats, setSeats] = useState<Seat[]>([]);
   // 임의로 true로 변경
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
@@ -182,12 +191,15 @@ export default function BookingPage() {
     setTicketCounts(counts);
     //const [ticektId, setTicketId] = useState<number[]>([]);
     try {
+      const token = localStorage.getItem('token')
+
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-temporal-ticket`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
             customerId: 1,
@@ -265,6 +277,7 @@ export default function BookingPage() {
 
   const handleGuestBooking = (guestData: any) => {
     console.log("비회원 예매:", guestData);
+    setIsLoggedIn(true);
     setShowGuestBookingModal(false);
   };
 

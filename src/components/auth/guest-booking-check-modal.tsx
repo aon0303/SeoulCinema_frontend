@@ -21,9 +21,10 @@ export default function GuestBookingCheckModal({
   onGuestBookingClick,
 }: GuestBookingCheckModalProps) {
   const [formData, setFormData] = useState({
+    customerName: "",
     birthDate: "",
     phone: "",
-    customerPw: "",
+    customerPw: ""
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -96,6 +97,7 @@ export default function GuestBookingCheckModal({
     try {
       // 백엔드 비회원 예매 확인 API 호출
       const checkData = {
+        customerName: formData.customerName,
         birthDate: `${formData.birthDate.slice(
           0,
           4
@@ -105,6 +107,7 @@ export default function GuestBookingCheckModal({
       };
 
       // TODO: 실제 API 호출
+
       // const response = await checkGuestBooking(checkData);
 
       // 임시로 성공 처리
@@ -131,6 +134,29 @@ export default function GuestBookingCheckModal({
 
         <div className="p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* 이름 */}
+            <div>
+              <Label htmlFor="customerName">이름 *</Label>
+              <Input
+                id="customerName"
+                type="text"
+                value={formData.customerName}
+                onChange={(e) =>
+                  handleInputChange(
+                    "customerName",
+                    e.target.value
+                  )
+                }
+                placeholder="홍길동"
+                disabled={isLoading}
+              />
+              {/* {errors.birthDate && (
+                <div className="text-red-500 text-sm mt-1">
+                  {errors.birthDate}
+                </div>
+              )} */}
+            </div>
+            
             {/* 생년월일 */}
             <div>
               <Label htmlFor="birthDate">법정생년월일 *</Label>
