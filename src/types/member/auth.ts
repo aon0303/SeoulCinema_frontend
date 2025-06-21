@@ -38,6 +38,8 @@ export interface GuestSignupRequest {
 
 // 비회원 가입/로그인 응답 타입
 export interface GuestSignupResponse {
+  authority: string;
+  token: string;
   customerInputId: string;
   customerName: string;
   phone: string;

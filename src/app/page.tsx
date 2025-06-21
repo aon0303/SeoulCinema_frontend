@@ -108,7 +108,7 @@ export default function HomePage() {
   const handleGuestBooking = (guestData: any) => {
     // 실제로는 백엔드 API 호출
     console.log("비회원 예매:", guestData);
-    setShowGuestBookingModal(false);
+    // setShowGuestBookingModal(false);
     // 예매 페이지로 이동
   };
 

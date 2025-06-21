@@ -202,7 +202,7 @@ export default function Header() {
           onClose={() => setShowGuestBookingCheckModal(false)}
           onGuestBookingCheck={() => {
             console.log("비회원 예매 확인 완료");
-            setShowGuestBookingCheckModal(false);
+            // setShowGuestBookingCheckModal(false);
           }}
           onLoginClick={() => {
             setShowGuestBookingCheckModal(false);

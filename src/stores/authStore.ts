@@ -110,11 +110,12 @@ export const useAuthStore = create<AuthStore>()(
           const user: User = {
             customerInputId: response.customerInputId,
             customerName: response.customerName,
-            authority: "GUEST",
-            token: "", // 비회원은 토큰이 없음
+            authority: response.authority,
+            token: response.token,
           };
 
           // 비회원 정보만 저장 (토큰은 저장하지 않음)
+          saveToken(response.token);
           saveUser({
             customerInputId: response.customerInputId,
             customerName: response.customerName,
