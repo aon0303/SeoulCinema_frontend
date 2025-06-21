@@ -54,7 +54,7 @@ export default function Header() {
         <div className="flex items-center justify-between h-16">
           {/* 로고 */}
           <div className="flex items-center space-x-8">
-            <Link href="/" className="text-2xl font-bold text-primary">
+            <Link href="/" className="text-2xl font-bold text-red-600">
               CINEMA
             </Link>
           </div>
@@ -124,20 +124,23 @@ export default function Header() {
         <nav className="border-t border-border">
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center space-x-8">
-              <Link href="/" className="text-sm font-medium hover:text-primary">
+              <Link
+                href="/"
+                className="text-sm font-medium hover:text-red-600 transition-colors"
+              >
                 <Film className="w-4 h-4 inline mr-1" />
                 영화
               </Link>
               <Link
                 href="/booking"
-                className="text-sm font-medium hover:text-primary"
+                className="text-sm font-medium hover:text-red-600 transition-colors"
               >
                 <Calendar className="w-4 h-4 inline mr-1" />
                 예매
               </Link>
               <Link
                 href="/benefits"
-                className="text-sm font-medium hover:text-primary"
+                className="text-sm font-medium hover:text-red-600 transition-colors"
               >
                 <Gift className="w-4 h-4 inline mr-1" />
                 혜택
