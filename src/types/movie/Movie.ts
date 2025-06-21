@@ -4,9 +4,10 @@ export type Genre = {
 };
 export type Movie = {
   movieId: number;
-  movieName: string;
-  directorName: string;
+  title: string;
+  director: string;
   imageUrl: string;
+  description: string;
 
   movieDesc: string;
   viewRating: string;

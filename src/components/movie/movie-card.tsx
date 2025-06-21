@@ -11,7 +11,6 @@ interface MovieCardProps {
   onBookingClick: (movie: Movie) => void;
 }
 
-
 export default function MovieCard({
   movie,
   onMovieClick,
@@ -22,7 +21,7 @@ export default function MovieCard({
       <div className="relative">
         <img
           src={movie.imageUrl || "/placeholder.svg"}
-          alt={movie.movieName}
+          alt={movie.title}
           className="w-full h-80 object-cover cursor-pointer"
           onClick={() => onMovieClick(movie)}
         />
@@ -43,17 +42,19 @@ export default function MovieCard({
       </div>
 
       <div className="p-4">
-        <h3
-          className="font-semibold text-lg mb-2 cursor-pointer hover:text-red-600 line-clamp-2"
+        <p
+          className="font-semibold text-lg mb-0 cursor-pointer hover:text-red-600 h-10"
           onClick={() => onMovieClick(movie)}
+          title={movie.title}
         >
-          {movie.movieName}
-        </h3>
+          {movie.title}
+        </p>
         <p className="text-gray-600 text-sm mb-1">
           개봉일: {movie.releaseDate}
         </p>
         <p className="text-gray-600 text-sm mb-4">
-          {movie.genres.join(", ")} • {movie.runningTime}분
+          {movie.genres?.map((g) => g.genreName).join(", ")} •{" "}
+          {movie.runningTime}분
         </p>
 
         <Button
