@@ -1,9 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import type { Movie } from "@/types/movie/Movie";
+import type { Movie, Genre } from "@/types/movie/Movie";
 import MovieCard from "./movie-card";
 import { isCurrentlyShowing } from "@/utils/isCurrentlyShowing";
 
@@ -18,16 +19,6 @@ interface MovieChartProps {
   onBookingClick: (movie: Movie) => void;
 }
 
-const genres = [
-  "전체",
-  "액션",
-  "애니메이션",
-  "드라마",
-  "코미디",
-  "스릴러",
-  "로맨스",
-];
-
 export default function MovieChart({
   movies,
   searchQuery,
@@ -38,18 +29,41 @@ export default function MovieChart({
   onMovieClick,
   onBookingClick,
 }: MovieChartProps) {
+  const [genres, setGenres] = useState<Genre[]>([]);
+
+  useEffect(() => {
+    const fetchGenres = async () => {
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/genres`
+        );
+        if (!res.ok) {
+          throw new Error("Failed to fetch genres");
+        }
+        const data = await res.json();
+        setGenres(data);
+      } catch (error) {
+        console.error("Error fetching genres:", error);
+      }
+    };
+    fetchGenres();
+  }, []);
+
   const filteredMovies = movies
     .filter((movie) => {
       // 검색어 필터
       if (
         searchQuery &&
-        !movie.movieName.toLowerCase().includes(searchQuery.toLowerCase())
+        !movie.title.toLowerCase().includes(searchQuery.toLowerCase())
       ) {
         return false;
       }
 
       // 장르 필터
-      if (selectedGenre !== "전체" && movie.genres.includes(selectedGenre)) {
+      if (
+        selectedGenre !== "전체" &&
+        !movie.genres?.some((g) => g.genreName === selectedGenre)
+      ) {
         return false;
       }
 
@@ -82,15 +96,24 @@ export default function MovieChart({
 
       {/* 장르 필터 탭 */}
       <div className="flex space-x-2 overflow-x-auto pb-2">
+        <Button
+          key="전체"
+          variant={selectedGenre === "전체" ? "default" : "outline"}
+          size="sm"
+          onClick={() => onGenreChange("전체")}
+          className="whitespace-nowrap"
+        >
+          전체
+        </Button>
         {genres.map((genre) => (
           <Button
-            key={genre}
-            variant={selectedGenre === genre ? "default" : "outline"}
+            key={genre.genreId}
+            variant={selectedGenre === genre.genreName ? "default" : "outline"}
             size="sm"
-            onClick={() => onGenreChange(genre)}
+            onClick={() => onGenreChange(genre.genreName)}
             className="whitespace-nowrap"
           >
-            {genre}
+            {genre.genreName}
           </Button>
         ))}
       </div>
