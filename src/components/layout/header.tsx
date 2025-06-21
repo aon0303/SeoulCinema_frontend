@@ -12,19 +12,33 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/authStore";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import LoginModal from "@/components/auth/login-modal";
 import SignupModal from "@/components/auth/signup-modal";
 import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal";
 
 export default function Header() {
-  const { user, logout } = useAuthStore();
+  const { user, logout, checkAuthStatus } = useAuthStore();
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showSignupModal, setShowSignupModal] = useState(false);
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
   const [showGuestBookingCheckModal, setShowGuestBookingCheckModal] =
     useState(false);
+
+  useEffect(() => {
+    // 컴포넌트 마운트 시 최초 1회 실행
+    checkAuthStatus();
+
+    // 탭 전환 등 focus가 돌아왔을 때 상태를 다시 확인
+    const handleFocus = () => checkAuthStatus();
+    window.addEventListener("focus", handleFocus);
+
+    // cleanup 함수
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [checkAuthStatus]);
 
   const isLoggedIn = !!user;
   const isAdmin = user?.authority === "ADMIN";
@@ -86,7 +100,7 @@ export default function Header() {
             ) : (
               <div className="flex items-center space-x-2">
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   onClick={() => setShowLoginModal(true)}
                 >
@@ -126,7 +140,7 @@ export default function Header() {
                 className="text-sm font-medium hover:text-primary"
               >
                 <Gift className="w-4 h-4 inline mr-1" />
-                쿠폰
+                혜택
               </Link>
             </div>
           </div>

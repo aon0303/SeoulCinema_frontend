@@ -52,10 +52,12 @@ export default function BookingPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [moviesWithGenres, setMoviesWithGenres] = useState<Movie[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchMovies = async () => {
       try {
+        setLoading(true);
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/now-showing`
         );
@@ -79,6 +81,8 @@ export default function BookingPage() {
         console.log("asdf", schedules);
       } catch (error) {
         console.error("영화 목록 로드 실패:", error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -290,98 +294,110 @@ export default function BookingPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <main className="container mx-auto px-4 py-8">
-        {/* 진행 단계 표시 */}
-        <div className="mb-8">
-          <div className="flex items-center justify-center space-x-4">
-            <div
-              className={`flex items-center space-x-2 ${
-                currentStep === "datetime" ? "text-red-600" : "text-gray-400"
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                  currentStep === "datetime"
-                    ? "bg-red-600 text-white"
-                    : "bg-gray-300"
-                }`}
-              >
-                1
-              </div>
-              <span>날짜/시간</span>
-            </div>
-            <div className="w-8 h-px bg-gray-300" />
-            <div
-              className={`flex items-center space-x-2 ${
-                currentStep === "seats" ? "text-red-600" : "text-gray-400"
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                  currentStep === "seats"
-                    ? "bg-red-600 text-white"
-                    : "bg-gray-300"
-                }`}
-              >
-                2
-              </div>
-              <span>좌석선택</span>
-            </div>
-            <div className="w-8 h-px bg-gray-300" />
-            <div
-              className={`flex items-center space-x-2 ${
-                currentStep === "payment" ? "text-red-600" : "text-gray-400"
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                  currentStep === "payment"
-                    ? "bg-red-600 text-white"
-                    : "bg-gray-300"
-                }`}
-              >
-                3
-              </div>
-              <span>결제</span>
-            </div>
+        {loading ? (
+          <div className="flex justify-center items-center h-screen">
+            <div className="animate-spin rounded-full h-24 w-24 border-t-2 border-b-2 border-gray-900"></div>
           </div>
-        </div>
+        ) : (
+          <>
+            {/* 진행 단계 표시 */}
+            <div className="mb-8">
+              <div className="flex items-center justify-center space-x-4">
+                <div
+                  className={`flex items-center space-x-2 ${
+                    currentStep === "datetime"
+                      ? "text-red-600"
+                      : "text-gray-400"
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep === "datetime"
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-300"
+                    }`}
+                  >
+                    1
+                  </div>
+                  <span>날짜/시간</span>
+                </div>
+                <div className="w-8 h-px bg-gray-300" />
+                <div
+                  className={`flex items-center space-x-2 ${
+                    currentStep === "seats" ? "text-red-600" : "text-gray-400"
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep === "seats"
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-300"
+                    }`}
+                  >
+                    2
+                  </div>
+                  <span>좌석선택</span>
+                </div>
+                <div className="w-8 h-px bg-gray-300" />
+                <div
+                  className={`flex items-center space-x-2 ${
+                    currentStep === "payment" ? "text-red-600" : "text-gray-400"
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                      currentStep === "payment"
+                        ? "bg-red-600 text-white"
+                        : "bg-gray-300"
+                    }`}
+                  >
+                    3
+                  </div>
+                  <span>결제</span>
+                </div>
+              </div>
+            </div>
 
-        {currentStep === "datetime" && (
-          <AllMoviesSchedule
-            movies={moviesWithGenres}
-            schedule={schedules}
-            onShowTimeSelect={handleShowTimeSelect}
-            onMovieSelect={fetchScheduleForMovie}
-            initialMovieId={Number(searchParams.get("movieId")) || undefined}
-          />
-        )}
+            {currentStep === "datetime" && (
+              <AllMoviesSchedule
+                movies={moviesWithGenres}
+                schedule={schedules}
+                onShowTimeSelect={handleShowTimeSelect}
+                onMovieSelect={fetchScheduleForMovie}
+                initialMovieId={
+                  Number(searchParams.get("movieId")) || undefined
+                }
+              />
+            )}
 
-        {currentStep === "seats" && selectedShowTime && selectedMovie && (
-          <SeatSelection
-            movie={selectedMovie}
-            schedule={selectedShowTime}
-            seats={seats}
-            onConfirm={handleSeatConfirm}
-            onBack={handleBackToDateTime}
-            onSeatClick={handleSeatClick}
-            isLoggedIn={isLoggedIn}
-            onShowLoginModal={() => {
-              setShowLoginModal(true);
-            }}
-          />
-        )}
+            {currentStep === "seats" && selectedShowTime && selectedMovie && (
+              <SeatSelection
+                movie={selectedMovie}
+                schedule={selectedShowTime}
+                seats={seats}
+                onConfirm={handleSeatConfirm}
+                onBack={handleBackToDateTime}
+                onSeatClick={handleSeatClick}
+                isLoggedIn={isLoggedIn}
+                onShowLoginModal={() => {
+                  setShowLoginModal(true);
+                }}
+              />
+            )}
 
-        {currentStep === "payment" && selectedShowTime && selectedMovie && (
-          <PaymentPage
-            movie={selectedMovie}
-            schedule={selectedShowTime}
-            selectedSeats={selectedSeats}
-            ticketCounts={ticketCounts}
-            ticketId={ticektId}
-            isLoggedIn={isLoggedIn}
-            onPaymentComplete={handlePaymentComplete}
-            onBack={handleBackToSeats}
-          />
+            {currentStep === "payment" && selectedShowTime && selectedMovie && (
+              <PaymentPage
+                movie={selectedMovie}
+                schedule={selectedShowTime}
+                selectedSeats={selectedSeats}
+                ticketCounts={ticketCounts}
+                ticketId={ticektId}
+                isLoggedIn={isLoggedIn}
+                onPaymentComplete={handlePaymentComplete}
+                onBack={handleBackToSeats}
+              />
+            )}
+          </>
         )}
 
         {/* 모달들 */}

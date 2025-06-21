@@ -1,17 +1,17 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { User } from "@/types/member/auth";
-import { 
-  login as apiLogin, 
+import {
+  login as apiLogin,
   guestLogin as apiGuestLogin,
-  saveToken, 
-  removeToken, 
-  saveUser, 
-  getUser, 
+  saveToken,
+  removeToken,
+  saveUser,
+  getUser,
   isLoggedIn as checkLoggedIn,
   saveAdminToken,
   getAdminToken,
-  isAdmin as checkIsAdmin
+  isAdmin as checkIsAdmin,
 } from "@/lib/api/auth";
 import { AuthRequest, GuestLoginRequest } from "@/types/member/auth";
 
@@ -20,17 +20,18 @@ interface AuthStore {
   isLoggedIn: boolean;
   isLoading: boolean;
   error: string | null;
-  
+
   // Actions
   login: (data: AuthRequest) => Promise<{ isAdmin: boolean }>;
   guestLogin: (data: GuestLoginRequest) => Promise<void>;
   logout: () => void;
   checkAuthStatus: () => void;
+  updateUserInfo: (userInfo: Partial<User>) => void;
   clearError: () => void;
   isAdmin: () => boolean;
   isGuest: () => boolean;
   isMember: () => boolean;
-  getUserType: () => 'ADMIN' | 'USER' | 'GUEST' | null;
+  getUserType: () => "ADMIN" | "USER" | "GUEST" | null;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -44,19 +45,19 @@ export const useAuthStore = create<AuthStore>()(
       login: async (data: AuthRequest) => {
         try {
           set({ isLoading: true, error: null });
-          
+
           const response = await apiLogin(data);
-          
+
           const user: User = {
             customerInputId: response.customerInputId,
             customerName: response.customerName,
             authority: response.authority,
-            token: response.token
+            token: response.token,
           };
-          
+
           // 관리자 권한 확인
-          const isAdminUser = response.authority === 'ADMIN';
-          
+          const isAdminUser = response.authority === "ADMIN";
+
           if (isAdminUser) {
             // 관리자 토큰 저장 (일반 토큰도 함께 저장)
             saveAdminToken(response.token);
@@ -64,7 +65,7 @@ export const useAuthStore = create<AuthStore>()(
             saveUser({
               customerInputId: response.customerInputId,
               customerName: response.customerName,
-              authority: response.authority
+              authority: response.authority,
             });
           } else {
             // 일반 사용자 토큰 저장
@@ -72,26 +73,26 @@ export const useAuthStore = create<AuthStore>()(
             saveUser({
               customerInputId: response.customerInputId,
               customerName: response.customerName,
-              authority: response.authority
+              authority: response.authority,
             });
           }
-          
-          set({ 
-            user, 
-            isLoggedIn: true, 
+
+          set({
+            user,
+            isLoggedIn: true,
             isLoading: false,
-            error: null 
+            error: null,
           });
-          
+
           return { isAdmin: isAdminUser };
-          
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : '로그인에 실패했습니다.';
-          set({ 
-            error: errorMessage, 
+          const errorMessage =
+            error instanceof Error ? error.message : "로그인에 실패했습니다.";
+          set({
+            error: errorMessage,
             isLoading: false,
             isLoggedIn: false,
-            user: null 
+            user: null,
           });
           throw error;
         }
@@ -100,40 +101,42 @@ export const useAuthStore = create<AuthStore>()(
       guestLogin: async (data: GuestLoginRequest) => {
         try {
           set({ isLoading: true, error: null });
-          
+
           const response = await apiGuestLogin(data);
 
-          console.log("비회원 로그인 응답")
-          console.log(response)
-          
+          console.log("비회원 로그인 응답");
+          console.log(response);
+
           const user: User = {
             customerInputId: response.customerInputId,
             customerName: response.customerName,
-            authority: 'GUEST',
-            token: '' // 비회원은 토큰이 없음
+            authority: "GUEST",
+            token: "", // 비회원은 토큰이 없음
           };
-          
+
           // 비회원 정보만 저장 (토큰은 저장하지 않음)
           saveUser({
             customerInputId: response.customerInputId,
             customerName: response.customerName,
-            authority: 'GUEST'
+            authority: "GUEST",
           });
-          
-          set({ 
-            user, 
-            isLoggedIn: true, 
+
+          set({
+            user,
+            isLoggedIn: true,
             isLoading: false,
-            error: null 
+            error: null,
           });
-          
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : '비회원 로그인에 실패했습니다.';
-          set({ 
-            error: errorMessage, 
+          const errorMessage =
+            error instanceof Error
+              ? error.message
+              : "비회원 로그인에 실패했습니다.";
+          set({
+            error: errorMessage,
             isLoading: false,
             isLoggedIn: false,
-            user: null 
+            user: null,
           });
           throw error;
         }
@@ -141,37 +144,44 @@ export const useAuthStore = create<AuthStore>()(
 
       logout: () => {
         removeToken();
-        set({ 
-          user: null, 
-          isLoggedIn: false, 
-          error: null 
+        set({
+          user: null,
+          isLoggedIn: false,
+          error: null,
         });
       },
 
       checkAuthStatus: () => {
         const isAuthenticated = checkLoggedIn();
         const savedUser = getUser();
-        
+
         if (isAuthenticated && savedUser) {
           // 비회원의 경우 토큰이 없어도 유효한 상태
-          const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+          const token =
+            typeof window !== "undefined"
+              ? localStorage.getItem("token")
+              : null;
           const user: User = {
             customerInputId: savedUser.customerInputId,
             customerName: savedUser.customerName,
             authority: savedUser.authority,
-            token: token || '' // 비회원의 경우 빈 문자열
+            token: token || "", // 비회원의 경우 빈 문자열
           };
-          
-          set({ 
-            user, 
-            isLoggedIn: true 
+
+          set({
+            user,
+            isLoggedIn: true,
           });
         } else {
-          set({ 
-            user: null, 
-            isLoggedIn: false 
+          set({
+            user: null,
+            isLoggedIn: false,
           });
         }
+      },
+
+      updateUserInfo: (userInfo: Partial<User>) => {
+        set({ user: { ...get().user, ...userInfo } as User });
       },
 
       clearError: () => {
@@ -185,29 +195,29 @@ export const useAuthStore = create<AuthStore>()(
 
       isGuest: () => {
         const user = getUser();
-        return !!(user && user.authority === 'GUEST');
+        return !!(user && user.authority === "GUEST");
       },
 
       isMember: () => {
         const user = getUser();
-        return !!(user && user.authority !== 'GUEST');
+        return !!(user && user.authority !== "GUEST");
       },
 
       getUserType: () => {
         const user = getUser();
         if (user) {
-          if (user.authority === 'ADMIN') return 'ADMIN';
-          if (user.authority === 'USER') return 'USER';
-          if (user.authority === 'GUEST') return 'GUEST';
+          if (user.authority === "ADMIN") return "ADMIN";
+          if (user.authority === "USER") return "USER";
+          if (user.authority === "GUEST") return "GUEST";
         }
         return null;
-      }
+      },
     }),
     {
-      name: 'auth-store',
-      partialize: (state) => ({ 
-        user: state.user, 
-        isLoggedIn: state.isLoggedIn 
+      name: "auth-store",
+      partialize: (state) => ({
+        user: state.user,
+        isLoggedIn: state.isLoggedIn,
       }),
     }
   )
