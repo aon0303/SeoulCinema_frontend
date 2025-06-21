@@ -23,7 +23,9 @@ export default function HomePage() {
   useEffect(() => {
     const fetchMovies = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/movies/recent`);
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/movies/recent`
+        );
 
         if (!res.ok) throw new Error("Failed to fetch movies");
 
@@ -40,14 +42,27 @@ export default function HomePage() {
     fetchMovies();
   }, []);
 
-  const handleMovieClick = (movie: Movie) => {
-    setSelectedMovie(movie);
+  const handleMovieClick = async (movie: Movie) => {
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/movies/${movie.movieId}`
+      );
+      if (!res.ok) {
+        throw new Error("Failed to fetch movie details");
+      }
+      const detailedMovie = await res.json();
+      setSelectedMovie(detailedMovie);
+    } catch (error) {
+      console.error("Error fetching movie details:", error);
+      // 사용자에게 에러를 알리는 로직을 추가할 수 있습니다.
+      alert("영화 상세 정보를 불러오는 데 실패했습니다.");
+    }
   };
 
   const handleBookingClick = (movie: Movie) => {
     if (isLoggedIn) {
       // 로그인된 사용자는 바로 예매 페이지로
-      console.log("예매 페이지로 이동:", movie.movieName);
+      console.log("예매 페이지로 이동:", movie.title);
     } else {
       // 비회원은 비회원 예매 팝업 표시
       setSelectedMovie(movie);

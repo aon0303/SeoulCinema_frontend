@@ -45,7 +45,6 @@ import { useAuthStore } from "@/stores/authStore";
 // };
 
 export default function BookingPage() {
-
   const { user } = useAuthStore();
 
   const [isLoggedIn, setIsLoggedIn] = useState(true);
@@ -74,8 +73,8 @@ export default function BookingPage() {
          * movie << 요기 안에 genre를 삽입
          */
         console.log("받은 영화 리스트:", data);
-        console.log("//////")
-        console.log("asdf",schedules)
+        console.log("//////");
+        console.log("asdf", schedules);
       } catch (error) {
         console.error("영화 목록 로드 실패:", error);
       }
@@ -83,7 +82,7 @@ export default function BookingPage() {
 
     fetchMovies();
 
-    setIsLoggedIn(!!user)
+    setIsLoggedIn(!!user);
   }, []);
 
   const fetchScheduleForMovie = async (movieId: number) => {
@@ -191,7 +190,7 @@ export default function BookingPage() {
     setTicketCounts(counts);
     //const [ticektId, setTicketId] = useState<number[]>([]);
     try {
-      const token = localStorage.getItem('token')
+      const token = localStorage.getItem("token");
 
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-temporal-ticket`,
@@ -199,10 +198,10 @@ export default function BookingPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            'Authorization': `Bearer ${token}`,
+            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            customerId: 1,
+            customerId: 21,
             scheduleId: selectedShowTime?.scheduleId,
             seatIds: seats.map((seat) => seat.seatId),
             adultNumber: counts.adult,

@@ -137,11 +137,11 @@ export default function SeatSelection({
             <div className="flex items-center space-x-4">
               <img
                 src={movie.imageUrl || "/placeholder.svg"}
-                alt={movie.movieName}
+                alt={movie.title}
                 className="w-16 h-20 object-cover rounded"
               />
               <div>
-                <h2 className="font-semibold">{movie.movieName}</h2>
+                <h2 className="font-semibold">{movie.title}</h2>
                 <p className="text-sm text-gray-600">
                   {schedule.scheduleDate} {schedule.scheduleEndTime} |{" "}
                   {schedule.theaterId}

@@ -63,12 +63,11 @@ export default function AllMoviesSchedule({
 
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr);
-    const hours = (`0${date.getHours()}`).slice(-2);
-    const minutes = (`0${date.getMinutes()}`).slice(-2);
+    const hours = `0${date.getHours()}`.slice(-2);
+    const minutes = `0${date.getMinutes()}`.slice(-2);
 
     return `${hours}:${minutes}`;
-};
-
+  };
 
   // 선택된 영화와 날짜의 상영시간 조회
   const getShowTimes = () => {
@@ -113,12 +112,12 @@ export default function AllMoviesSchedule({
                 >
                   <img
                     src={movie.imageUrl || "/placeholder.svg"}
-                    alt={movie.movieName}
+                    alt={movie.title}
                     className="w-32 h-44 object-cover rounded mx-auto shadow-md"
                   />
                   <div className="text-center space-y-2">
                     <div className="font-semibold text-sm leading-tight">
-                      {movie.movieName}
+                      {movie.title}
                     </div>
                     <div className="flex items-center justify-center space-x-1">
                       <Badge variant="secondary" className="text-xs">
@@ -166,7 +165,7 @@ export default function AllMoviesSchedule({
           </CardContent>
         </Card>
       )}
-      
+
       {/* 영화별 상영시간 */}
       {selectedDate && selectedMovie && (
         <div className="space-y-4">
@@ -177,14 +176,14 @@ export default function AllMoviesSchedule({
                 {/* 영화 포스터 */}
                 <img
                   src={selectedMovie.imageUrl || "/placeholder.svg"}
-                  alt={selectedMovie.movieName}
+                  alt={selectedMovie.title}
                   className="w-20 h-28 object-cover rounded"
                 />
                 {/* 영화 정보 */}
                 <div className="flex-1">
                   <div className="mb-3">
                     <h3 className="text-lg font-semibold mb-2">
-                      {selectedMovie.movieName}
+                      {selectedMovie.title}
                     </h3>
                     <div className="flex items-center space-x-2">
                       <Badge variant="outline">
@@ -220,10 +219,14 @@ export default function AllMoviesSchedule({
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="font-semibold text-lg">
-                            {`시작 시간: ${formatTime(schedule.scheduleStartTime)}`}
+                            {`시작 시간: ${formatTime(
+                              schedule.scheduleStartTime
+                            )}`}
                           </div>
                           <div className="text-sm text-gray-500">
-                            {`종료 시간: ${formatTime(schedule.scheduleEndTime)}`}
+                            {`종료 시간: ${formatTime(
+                              schedule.scheduleEndTime
+                            )}`}
                           </div>
                         </div>
                         <div className="flex items-center justify-between text-sm text-gray-600">
