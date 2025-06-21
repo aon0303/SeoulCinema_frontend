@@ -202,7 +202,6 @@ export default function BookingPage() {
             'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
-            customerId: 1,
             scheduleId: selectedShowTime?.scheduleId,
             seatIds: seats.map((seat) => seat.seatId),
             adultNumber: counts.adult,
