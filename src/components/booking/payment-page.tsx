@@ -180,8 +180,8 @@ export default function PaymentPage({
           const coupon: Coupon = {
             id: item.couponId,
             name: item.couponName,
-            discount: 3000,
-            maxDiscount: 3000,
+            discount: item.discountAmount,
+            maxDiscount: 5000,
           }
 
           return coupon
@@ -210,8 +210,8 @@ export default function PaymentPage({
         console.log("프로필")
         console.log(data)
 
-        // setTotalPoints(data.points);
-        setTotalPoints(1000);
+        setTotalPoints(data.points);
+        // setTotalPoints(1000);
 
         console.log("받은 포인트:", data.points);
       } catch (error) {
@@ -244,17 +244,16 @@ export default function PaymentPage({
     const data = await res.json();
 
     setPaymentInfo(data)
-
+//http://localhost:3000
     console.log("주문 정보")
     console.log(data)
-
     tossPaymentsRef.current.requestPayment('카드', {
       amount: data.paymentAmount,
       orderId: `payment${data.paymentId}`, // 백엔드에서 만든 orderId 사용
       orderName: '영화 티켓',
       customerName: '홍길동',
-      successUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL}/payment/success`,
-      failUrl: `${process.env.NEXT_PUBLIC_API_BASE_URL}/fail`
+      successUrl: `http://localhost:3000/bridge/success?couponId=${(selectedCoupon === 'none' || !selectedCoupon)? '0' : selectedCoupon}`,
+      failUrl: `http://localhost:3000/bridge/fail`
     }).catch((error: any) => {
       if (error.code === 'USER_CANCEL') {
         alert('결제가 취소되었습니다.');
@@ -274,7 +273,7 @@ export default function PaymentPage({
 
     // 결제 처리 로직
     console.log("결제 처리:", {
-              movie: movie.movieName,
+              movie: movie.title,
       schedule,
       seats: selectedSeats.map((s) => s.seatId),
       totalPrice: finalPrice,
@@ -297,11 +296,11 @@ export default function PaymentPage({
           <div className="flex items-start space-x-4">
             <img
               src={movie.imageUrl || "/placeholder.svg"}
-              alt={movie.movieName}
+              alt={movie.title}
               className="w-20 h-28 object-cover rounded"
             />
             <div className="flex-1">
-              <h3 className="font-semibold text-lg mb-2">{movie.movieName}</h3>
+              <h3 className="font-semibold text-lg mb-2">{movie.title}</h3>
               <div className="space-y-1 text-sm text-gray-600">
                 <div>
                   {schedule.scheduleDate} {schedule.scheduleStartTime} |{" "}

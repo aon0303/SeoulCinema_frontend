@@ -87,9 +87,11 @@ export default function BookingPage() {
     };
 
     fetchMovies();
-
-    setIsLoggedIn(!!user);
   }, []);
+
+  useEffect(() => {
+    setIsLoggedIn(!!user);
+  }, [user])
 
   const fetchScheduleForMovie = useCallback(async (movieId: number) => {
     try {
@@ -288,7 +290,7 @@ export default function BookingPage() {
 
   const handleGuestBookingCheck = (guestData: any) => {
     console.log("비회원 예매 확인:", guestData);
-    setShowGuestBookingCheckModal(false);
+    // setShowGuestBookingCheckModal(false);
   };
 
   return (
