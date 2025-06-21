@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -50,6 +51,25 @@ const membershipBenefits = [
 ];
 
 export default function BenefitsPage() {
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // 페이지 로딩 시뮬레이션 (실제로는 API 호출 등이 있을 수 있음)
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <div className="animate-spin rounded-full h-24 w-24 border-t-2 border-b-2 border-gray-900"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8">

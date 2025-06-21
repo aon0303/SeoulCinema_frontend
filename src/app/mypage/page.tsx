@@ -1,19 +1,47 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useAuthStore } from "@/stores/authStore"
+import { useState, useEffect } from "react";
+import { useAuthStore } from "@/stores/authStore";
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
-import { User, Star, Calendar, CreditCard, Edit, Trash2, Receipt, Download } from "lucide-react"
-import { CustomerProfile, CustomerUpdateRequest, Coupon, Review, Booking as ApiBooking, WatchedMovie as ApiWatchedMovie } from '@/types/member/profile'
-import { profileAPI, couponAPI, reviewAPI, bookingAPI, movieLogAPI } from '@/lib/api/profile'
+import {
+  User,
+  Star,
+  Calendar,
+  CreditCard,
+  Edit,
+  Trash2,
+  Receipt,
+  Download,
+} from "lucide-react";
+import {
+  CustomerProfile,
+  CustomerUpdateRequest,
+  Coupon,
+  Review,
+  Booking as ApiBooking,
+  WatchedMovie as ApiWatchedMovie,
+} from "@/types/member/profile";
+import {
+  profileAPI,
+  couponAPI,
+  reviewAPI,
+  bookingAPI,
+  movieLogAPI,
+} from "@/lib/api/profile";
 
 // 예매 타입은 기존 그대로 유지
 interface Booking {
@@ -46,27 +74,27 @@ interface WatchedMovie {
   genre: string;
 }
 
-
-
 export default function MyPage() {
-  const { user, isLoggedIn, logout, checkAuthStatus } = useAuthStore()
-  const [profile, setProfile] = useState<CustomerProfile | null>(null)
-  const [bookings, setBookings] = useState<Booking[]>([])
-  const [coupons, setCoupons] = useState<Coupon[]>([])
-  const [reviews, setReviews] = useState<Review[]>([])
-  const [watchedMovies, setWatchedMovies] = useState<WatchedMovie[]>([])
-  const [apiWatchedMovies, setApiWatchedMovies] = useState<ApiWatchedMovie[]>([])
-  const [loading, setLoading] = useState(true)
-  const [editingReview, setEditingReview] = useState<number | null>(null)
-  const [editReviewText, setEditReviewText] = useState("")
-  const [editRating, setEditRating] = useState(0)
+  const { user, isLoggedIn, logout, checkAuthStatus, updateUserInfo } =
+    useAuthStore();
+  const [profile, setProfile] = useState<CustomerProfile | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [watchedMovies, setWatchedMovies] = useState<WatchedMovie[]>([]);
+  const [apiWatchedMovies, setApiWatchedMovies] = useState<ApiWatchedMovie[]>(
+    []
+  );
+  const [loading, setLoading] = useState(true);
+  const [editingReview, setEditingReview] = useState<number | null>(null);
+  const [editReviewText, setEditReviewText] = useState("");
+  const [editRating, setEditRating] = useState(0);
 
   // 컴포넌트 마운트 시 인증 상태 확인
   useEffect(() => {
-    checkAuthStatus()
-    console.log('MyPage - Auth status:', { user, isLoggedIn }) // 디버깅용
-  }, [])
-
+    checkAuthStatus();
+    console.log("MyPage - Auth status:", { user, isLoggedIn }); // 디버깅용
+  }, []);
 
   const [profileForm, setProfileForm] = useState<CustomerUpdateRequest>({
     currentPassword: "",
@@ -74,55 +102,58 @@ export default function MyPage() {
     customerName: "",
     phone: "",
     birthDate: "",
-  })
+  });
 
-  const [confirmPassword, setConfirmPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // API 호출 함수들
   const fetchProfile = async () => {
     try {
-      console.log('프로필 API 호출 시작...')
-      const profileData = await profileAPI.getProfile()
-      console.log('프로필 데이터 받음:', profileData)
-      setProfile(profileData)
-      setProfileForm(prev => ({
+      console.log("프로필 API 호출 시작...");
+      const profileData = await profileAPI.getProfile();
+      console.log("프로필 데이터 받음:", profileData);
+      setProfile(profileData);
+      setProfileForm((prev) => ({
         ...prev,
         customerName: profileData.customerName,
         phone: profileData.phone,
         birthDate: profileData.birthDate,
-      }))
+      }));
     } catch (error) {
-      console.error('프로필 조회 실패:', error)
-      
+      console.error("프로필 조회 실패:", error);
+
       // 토큰 확인
-      const token = localStorage.getItem('token')
-      console.log('현재 토큰:', token ? '있음' : '없음')
-      
+      const token = localStorage.getItem("token");
+      console.log("현재 토큰:", token ? "있음" : "없음");
+
       // 프로필 로딩 실패 시 에러 처리 (로그아웃하지 않음)
-      console.error('프로필 로딩 실패:', error)
+      console.error("프로필 로딩 실패:", error);
       // 401 인증 오류인 경우에만 로그아웃
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      if (errorMessage.includes('401')) {
-        logout()
-        alert('로그인 정보가 만료되었습니다. 다시 로그인해주세요.')
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (errorMessage.includes("401")) {
+        logout();
+        alert("로그인 정보가 만료되었습니다. 다시 로그인해주세요.");
       } else {
         // 다른 오류인 경우 에러 상태만 표시
-        alert('프로필 정보를 불러오는데 실패했습니다. 페이지를 새로고침해주세요.')
+        alert(
+          "프로필 정보를 불러오는데 실패했습니다. 페이지를 새로고침해주세요."
+        );
       }
     }
-  }
+  };
 
   const fetchBookings = async () => {
     try {
-      console.log('예매내역 API 호출 시작...')
-      const token = localStorage.getItem('token')
-      console.log('현재 토큰:', token ? '있음' : '없음')
-      
-      const bookingData = await bookingAPI.getMyBookings()
-      console.log('예매내역 데이터 받음:', bookingData)
-      
+      console.log("예매내역 API 호출 시작...");
+      const token = localStorage.getItem("token");
+      console.log("현재 토큰:", token ? "있음" : "없음");
+
+      const bookingData = await bookingAPI.getMyBookings();
+      console.log("예매내역 데이터 받음:", bookingData);
+
       // API 데이터를 UI 형식에 맞게 변환
-      const transformedBookings: Booking[] = bookingData.map(booking => ({
+      const transformedBookings: Booking[] = bookingData.map((booking) => ({
         id: booking.bookingId,
         movieTitle: booking.movieTitle,
         poster: "/placeholder.svg?height=100&width=75", // TODO: 실제 포스터 URL 연결
@@ -138,53 +169,54 @@ export default function MyPage() {
         bookingNumber: booking.bookingNumber,
         discountAmount: 0, // API에서 제공하지 않음
         pointsUsed: 0, // API에서 제공하지 않음
-      }))
-      
-      setBookings(transformedBookings)
+      }));
+
+      setBookings(transformedBookings);
     } catch (error) {
-      console.error('예매 내역 조회 실패:', error)
-      setBookings([]) // 실패 시 빈 배열
+      console.error("예매 내역 조회 실패:", error);
+      setBookings([]); // 실패 시 빈 배열
     }
-  }
+  };
 
   const fetchCoupons = async () => {
     try {
-      console.log('쿠폰 API 호출 시작...')
-      const token = localStorage.getItem('token')
-      console.log('현재 토큰:', token ? '있음' : '없음')
-      
-      const couponData = await couponAPI.getMyCoupons()
-      console.log('쿠폰 데이터 받음:', couponData)
-      console.log('쿠폰 개수:', couponData.length)
-      setCoupons(couponData)
+      console.log("쿠폰 API 호출 시작...");
+      const token = localStorage.getItem("token");
+      console.log("현재 토큰:", token ? "있음" : "없음");
+
+      const couponData = await couponAPI.getMyCoupons();
+      console.log("쿠폰 데이터 받음:", couponData);
+      console.log("쿠폰 개수:", couponData.length);
+      setCoupons(couponData);
     } catch (error) {
-      console.error('쿠폰 조회 실패:', error)
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      console.error('쿠폰 API 에러 메시지:', errorMessage)
-      setCoupons([])
+      console.error("쿠폰 조회 실패:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      console.error("쿠폰 API 에러 메시지:", errorMessage);
+      setCoupons([]);
     }
-  }
+  };
 
   const fetchMyReviews = async () => {
     try {
-      const reviewData = await reviewAPI.getMyReviews()
-      setReviews(reviewData)
+      const reviewData = await reviewAPI.getMyReviews();
+      setReviews(reviewData);
     } catch (error) {
-      console.error('리뷰 조회 실패:', error)
-      setReviews([]) // 실패 시 빈 배열
+      console.error("리뷰 조회 실패:", error);
+      setReviews([]); // 실패 시 빈 배열
     }
-  }
+  };
 
   const fetchWatchedMovies = async () => {
     try {
-      console.log('무비로그 API 호출 시작...')
-      const token = localStorage.getItem('token')
-      console.log('현재 토큰:', token ? '있음' : '없음')
-      
-      const watchedData = await movieLogAPI.getWatchedMovies()
-      console.log('무비로그 데이터 받음:', watchedData)
-      setApiWatchedMovies(watchedData)
-      
+      console.log("무비로그 API 호출 시작...");
+      const token = localStorage.getItem("token");
+      console.log("현재 토큰:", token ? "있음" : "없음");
+
+      const watchedData = await movieLogAPI.getWatchedMovies();
+      console.log("무비로그 데이터 받음:", watchedData);
+      setApiWatchedMovies(watchedData);
+
       // API 데이터를 UI 형식에 맞게 변환
       const transformedWatched: WatchedMovie[] = watchedData.map((movie) => ({
         id: movie.movieId,
@@ -195,22 +227,22 @@ export default function MyPage() {
         review: "", // API에서 제공하지 않음, 리뷰에서 가져와야 함
         theater: movie.theater,
         genre: movie.genre,
-      }))
-      
-      setWatchedMovies(transformedWatched)
+      }));
+
+      setWatchedMovies(transformedWatched);
     } catch (error) {
-      console.error('무비로그 조회 실패:', error)
-      setWatchedMovies([]) // 실패 시 빈 배열
+      console.error("무비로그 조회 실패:", error);
+      setWatchedMovies([]); // 실패 시 빈 배열
     }
-  }
+  };
 
   useEffect(() => {
     if (!isLoggedIn) {
-      return
+      return;
     }
 
     const loadData = async () => {
-      setLoading(true)
+      setLoading(true);
       try {
         await Promise.all([
           fetchProfile(),
@@ -218,151 +250,166 @@ export default function MyPage() {
           fetchCoupons(),
           fetchMyReviews(),
           fetchWatchedMovies(),
-        ])
+        ]);
       } catch (error) {
-        console.error('데이터 로딩 실패:', error)
+        console.error("데이터 로딩 실패:", error);
         // 프로필 로딩에 실패하면 에러 상태 표시
       }
-      setLoading(false)
-    }
+      setLoading(false);
+    };
 
-    loadData()
-  }, [isLoggedIn])
+    loadData();
+  }, [isLoggedIn]);
 
-  const handleEditReview = (reviewId: number, currentReview: string, currentRating: number) => {
-    setEditingReview(reviewId)
-    setEditReviewText(currentReview)
-    setEditRating(currentRating)
-  }
+  const handleEditReview = (
+    reviewId: number,
+    currentReview: string,
+    currentRating: number
+  ) => {
+    setEditingReview(reviewId);
+    setEditReviewText(currentReview);
+    setEditRating(currentRating);
+  };
 
   const handleSaveReview = async () => {
-    if (!editingReview) return
+    if (!editingReview) return;
 
     try {
-      await reviewAPI.updateReview(editingReview, editRating, editReviewText)
+      await reviewAPI.updateReview(editingReview, editRating, editReviewText);
 
       // 리뷰 목록 다시 불러오기
-      await fetchMyReviews()
-      
-      setEditingReview(null)
-      setEditReviewText("")
-      setEditRating(0)
-      
-      alert('리뷰가 수정되었습니다.')
+      await fetchMyReviews();
+
+      setEditingReview(null);
+      setEditReviewText("");
+      setEditRating(0);
+
+      alert("리뷰가 수정되었습니다.");
     } catch (error) {
-      console.error('리뷰 수정 실패:', error)
-      alert('리뷰 수정에 실패했습니다.')
+      console.error("리뷰 수정 실패:", error);
+      alert("리뷰 수정에 실패했습니다.");
     }
-  }
+  };
 
   const handleDeleteReview = async (reviewId: number) => {
-    if (!confirm('정말로 이 리뷰를 삭제하시겠습니까?')) {
-      return
+    if (!confirm("정말로 이 리뷰를 삭제하시겠습니까?")) {
+      return;
     }
 
     try {
-      await reviewAPI.deleteReview(reviewId)
-      await fetchMyReviews()
-      alert('리뷰가 삭제되었습니다.')
+      await reviewAPI.deleteReview(reviewId);
+      await fetchMyReviews();
+      alert("리뷰가 삭제되었습니다.");
     } catch (error) {
-      console.error('리뷰 삭제 실패:', error)
-      alert('리뷰 삭제에 실패했습니다.')
+      console.error("리뷰 삭제 실패:", error);
+      alert("리뷰 삭제에 실패했습니다.");
     }
-  }
+  };
 
   const handleCancelBooking = (bookingId: number) => {
     if (confirm("예매를 취소하시겠습니까? 취소 수수료가 발생할 수 있습니다.")) {
-      console.log("예매 취소:", bookingId)
-      alert("예매가 취소되었습니다.")
+      console.log("예매 취소:", bookingId);
+      alert("예매가 취소되었습니다.");
     }
-  }
+  };
 
   const handleChangeBooking = (bookingId: number) => {
-    console.log("예매 변경:", bookingId)
-    alert("예매 변경 페이지로 이동합니다.")
-  }
+    console.log("예매 변경:", bookingId);
+    alert("예매 변경 페이지로 이동합니다.");
+  };
 
   const handleProfileUpdate = async () => {
-    try {
-      // 필수 필드 검증
-      if (profileForm.newPassword && !profileForm.currentPassword) {
-        alert('비밀번호를 변경하려면 현재 비밀번호를 입력해주세요.')
-        return
-      }
-
-      if (profileForm.newPassword && profileForm.newPassword !== confirmPassword) {
-        alert("새 비밀번호가 일치하지 않습니다.")
-        return
-      }
-
-      // 빈 필드 제거하고 요청 데이터 생성
-      const updateData: CustomerUpdateRequest = {}
-      if (profileForm.currentPassword) updateData.currentPassword = profileForm.currentPassword
-      if (profileForm.newPassword) updateData.newPassword = profileForm.newPassword
-      if (profileForm.customerName) updateData.customerName = profileForm.customerName
-      if (profileForm.phone) updateData.phone = profileForm.phone
-      if (profileForm.birthDate) updateData.birthDate = profileForm.birthDate
-
-      await profileAPI.updateProfile(updateData)
-      await fetchProfile() // 프로필 다시 로드
-      
-      // 폼 초기화
-      setProfileForm(prev => ({
-        ...prev,
-        currentPassword: "",
-        newPassword: "",
-      }))
-      setConfirmPassword("")
-      
-      alert('프로필이 성공적으로 업데이트되었습니다.')
-    } catch (error) {
-      console.error('프로필 업데이트 실패:', error)
-      alert('프로필 업데이트에 실패했습니다.')
+    // 폼 검증
+    if (
+      profileForm.newPassword &&
+      profileForm.newPassword !== confirmPassword
+    ) {
+      alert("새 비밀번호가 일치하지 않습니다.");
+      return;
     }
-  }
+
+    try {
+      await profileAPI.updateProfile(profileForm);
+      alert("회원정보가 성공적으로 수정되었습니다.");
+      // 수정 후 최신 프로필 다시 불러오기
+      await fetchProfile();
+
+      // 헤더의 사용자 이름 즉시 업데이트
+      if (profileForm.customerName) {
+        // Zustand 스토어 업데이트
+        updateUserInfo({ customerName: profileForm.customerName });
+
+        // localStorage의 사용자 정보도 업데이트
+        const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+        const updatedUser = {
+          ...currentUser,
+          customerName: profileForm.customerName,
+        };
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+      }
+    } catch (error) {
+      console.error("회원정보 수정 실패:", error);
+      alert(
+        error instanceof Error ? error.message : "회원정보 수정에 실패했습니다."
+      );
+    }
+  };
 
   const downloadReceipt = (booking: Booking) => {
-    console.log("영수증 다운로드:", booking.bookingNumber)
-    alert("영수증이 다운로드됩니다.")
-  }
+    console.log("영수증 다운로드:", booking.bookingNumber);
+    alert("영수증이 다운로드됩니다.");
+  };
 
   if (!isLoggedIn) {
-    console.log('MyPage - Not logged in, user:', user, 'isLoggedIn:', isLoggedIn) // 디버깅용
+    console.log(
+      "MyPage - Not logged in, user:",
+      user,
+      "isLoggedIn:",
+      isLoggedIn
+    ); // 디버깅용
     return (
       <div className="container mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">로그인이 필요합니다</h1>
-        <p className="text-gray-600 mb-4">마이페이지를 이용하려면 로그인해주세요.</p>
+        <p className="text-gray-600 mb-4">
+          마이페이지를 이용하려면 로그인해주세요.
+        </p>
         <div className="space-x-4">
-          <Button onClick={() => window.location.href = '/'}>홈으로 가기</Button>
+          <Button onClick={() => (window.location.href = "/")}>
+            홈으로 가기
+          </Button>
         </div>
       </div>
-    )
+    );
   }
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold mb-4">로딩 중...</h1>
+      <div className="flex justify-center items-center h-screen">
+        <div className="animate-spin rounded-full h-24 w-24 border-t-2 border-b-2 border-gray-900"></div>
       </div>
-    )
+    );
   }
 
   if (!profile) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold mb-4">프로필을 불러올 수 없습니다</h1>
-        <Button onClick={() => window.location.href = '/'}>홈으로 가기</Button>
+        <Button onClick={() => (window.location.href = "/")}>
+          홈으로 가기
+        </Button>
       </div>
-    )
+    );
   }
 
   // 영화 정보를 계산 (실제로는 백엔드에서 제공해야 함)
-  const movieCount = reviews.length + watchedMovies.length
-  const totalSpent = bookings.reduce((sum, booking) => sum + booking.totalPrice, 0)
+  const movieCount = reviews.length + watchedMovies.length;
+  const totalSpent = bookings.reduce(
+    (sum, booking) => sum + booking.totalPrice,
+    0
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
-
       <main className="container mx-auto px-4 py-8">
         {/* 사용자 정보 헤더 */}
         <Card className="mb-8 bg-gradient-to-r from-red-500 to-red-600 text-white">
@@ -372,15 +419,23 @@ export default function MyPage() {
                 <User className="w-10 h-10 text-white" />
               </div>
               <div className="flex-1">
-                <CardTitle className="text-3xl mb-2">{profile.customerName}님</CardTitle>
+                <CardTitle className="text-3xl mb-2">
+                  {profile.customerName}님
+                </CardTitle>
                 <div className="flex items-center space-x-4 text-red-100">
-                  <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                  <Badge
+                    variant="secondary"
+                    className="bg-white/20 text-white border-white/30"
+                  >
                     {profile.levelName} 회원
                   </Badge>
-                  <span>보유 포인트: {profile.points?.toLocaleString() || 0}P</span>
+                  <span>
+                    보유 포인트: {profile.points?.toLocaleString() || 0}P
+                  </span>
                 </div>
                 <div className="mt-2 text-sm text-red-100">
-                  가입일: {new Date(profile.joinDate).toLocaleDateString()} | 총 관람 영화: {movieCount}편 | 총 이용금액:{" "}
+                  가입일: {new Date(profile.joinDate).toLocaleDateString()} | 총
+                  관람 영화: {movieCount}편 | 총 이용금액:{" "}
                   {totalSpent.toLocaleString()}원
                 </div>
               </div>
@@ -388,10 +443,10 @@ export default function MyPage() {
           </CardHeader>
         </Card>
 
-        <Tabs defaultValue="profile" className="space-y-6">
+        <Tabs defaultValue="bookings" className="space-y-6">
           <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="profile">회원정보수정</TabsTrigger>
             <TabsTrigger value="bookings">나의 예매내역</TabsTrigger>
+            <TabsTrigger value="profile">회원정보수정</TabsTrigger>
             <TabsTrigger value="coupons">보유 쿠폰</TabsTrigger>
             <TabsTrigger value="watched">무비로그</TabsTrigger>
             <TabsTrigger value="reviews">내 평점</TabsTrigger>
@@ -402,7 +457,9 @@ export default function MyPage() {
             <Card>
               <CardHeader>
                 <CardTitle>회원정보 수정</CardTitle>
-                <CardDescription>개인정보 및 비밀번호를 변경할 수 있습니다.</CardDescription>
+                <CardDescription>
+                  개인정보 및 비밀번호를 변경할 수 있습니다.
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* 기본 정보 변경 */}
@@ -414,7 +471,12 @@ export default function MyPage() {
                       <Input
                         id="customerName"
                         value={profileForm.customerName || ""}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, customerName: e.target.value }))}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({
+                            ...prev,
+                            customerName: e.target.value,
+                          }))
+                        }
                         placeholder="이름을 입력하세요"
                       />
                     </div>
@@ -424,7 +486,12 @@ export default function MyPage() {
                         id="birthDate"
                         type="date"
                         value={profileForm.birthDate || ""}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, birthDate: e.target.value }))}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({
+                            ...prev,
+                            birthDate: e.target.value,
+                          }))
+                        }
                       />
                     </div>
                   </div>
@@ -440,7 +507,12 @@ export default function MyPage() {
                         id="currentPassword"
                         type="password"
                         value={profileForm.currentPassword || ""}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({
+                            ...prev,
+                            currentPassword: e.target.value,
+                          }))
+                        }
                         placeholder="비밀번호 변경 시 입력"
                       />
                     </div>
@@ -450,7 +522,12 @@ export default function MyPage() {
                         id="newPassword"
                         type="password"
                         value={profileForm.newPassword || ""}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({
+                            ...prev,
+                            newPassword: e.target.value,
+                          }))
+                        }
                         placeholder="새 비밀번호 입력"
                       />
                     </div>
@@ -476,7 +553,12 @@ export default function MyPage() {
                       <Input
                         id="phone"
                         value={profileForm.phone || ""}
-                        onChange={(e) => setProfileForm(prev => ({ ...prev, phone: e.target.value }))}
+                        onChange={(e) =>
+                          setProfileForm((prev) => ({
+                            ...prev,
+                            phone: e.target.value,
+                          }))
+                        }
                         placeholder="010-1234-5678"
                       />
                     </div>
@@ -496,7 +578,9 @@ export default function MyPage() {
               <h2 className="text-xl font-semibold mb-4">나의 예매내역</h2>
               <div className="space-y-4">
                 {bookings.length === 0 ? (
-                  <p className="text-center py-8 text-gray-500">예매 내역이 없습니다.</p>
+                  <p className="text-center py-8 text-gray-500">
+                    예매 내역이 없습니다.
+                  </p>
                 ) : (
                   bookings.map((booking) => (
                     <Card key={booking.id}>
@@ -510,7 +594,9 @@ export default function MyPage() {
                           <div className="flex-1">
                             <div className="flex items-start justify-between">
                               <div>
-                                <h3 className="font-semibold text-lg mb-2">{booking.movieTitle}</h3>
+                                <h3 className="font-semibold text-lg mb-2">
+                                  {booking.movieTitle}
+                                </h3>
                                 <div className="space-y-1 text-sm text-gray-600">
                                   <div className="flex items-center space-x-2">
                                     <Calendar className="w-4 h-4" />
@@ -524,43 +610,68 @@ export default function MyPage() {
                                   <div className="flex items-center space-x-2">
                                     <CreditCard className="w-4 h-4" />
                                     <span>{booking.paymentMethod}</span>
-                                    {booking.cardNumber && <span>({booking.cardNumber})</span>}
+                                    {booking.cardNumber && (
+                                      <span>({booking.cardNumber})</span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <Badge variant={booking.status === "예매완료" ? "default" : "secondary"}>
+                                <Badge
+                                  variant={
+                                    booking.status === "예매완료"
+                                      ? "default"
+                                      : "secondary"
+                                  }
+                                >
                                   {booking.status}
                                 </Badge>
                                 <div className="mt-2">
-                                  <div className="text-lg font-semibold">{booking.totalPrice.toLocaleString()}원</div>
+                                  <div className="text-lg font-semibold">
+                                    {booking.totalPrice.toLocaleString()}원
+                                  </div>
                                   {booking.discountAmount > 0 && (
                                     <div className="text-sm text-red-600">
-                                      할인: -{booking.discountAmount.toLocaleString()}원
+                                      할인: -
+                                      {booking.discountAmount.toLocaleString()}
+                                      원
                                     </div>
                                   )}
                                   {booking.pointsUsed > 0 && (
                                     <div className="text-sm text-blue-600">
-                                      포인트: -{booking.pointsUsed.toLocaleString()}P
+                                      포인트: -
+                                      {booking.pointsUsed.toLocaleString()}P
                                     </div>
                                   )}
                                 </div>
                                 <div className="mt-4 space-y-2">
                                   <div className="flex space-x-2">
-                                    <Button size="sm" variant="outline" onClick={() => downloadReceipt(booking)}>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => downloadReceipt(booking)}
+                                    >
                                       <Receipt className="w-4 h-4 mr-1" />
                                       영수증
                                     </Button>
                                   </div>
                                   {booking.status === "예매완료" && (
                                     <div className="flex space-x-2">
-                                      <Button size="sm" variant="outline" onClick={() => handleChangeBooking(booking.id)}>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          handleChangeBooking(booking.id)
+                                        }
+                                      >
                                         예매변경
                                       </Button>
                                       <Button
                                         size="sm"
                                         variant="destructive"
-                                        onClick={() => handleCancelBooking(booking.id)}
+                                        onClick={() =>
+                                          handleCancelBooking(booking.id)
+                                        }
                                       >
                                         예매취소
                                       </Button>
@@ -588,27 +699,51 @@ export default function MyPage() {
               <div className="mb-8">
                 <h3 className="text-lg font-medium mb-4">사용 가능한 쿠폰</h3>
                 <div className="grid gap-4">
-                  {coupons.filter((coupon) => new Date(coupon.endDate) >= new Date()).length === 0 ? (
-                    <p className="text-center py-8 text-gray-500">사용 가능한 쿠폰이 없습니다.</p>
+                  {coupons.filter(
+                    (coupon) => new Date(coupon.endDate) >= new Date()
+                  ).length === 0 ? (
+                    <p className="text-center py-8 text-gray-500">
+                      사용 가능한 쿠폰이 없습니다.
+                    </p>
                   ) : (
                     coupons
-                      .filter((coupon) => new Date(coupon.endDate) >= new Date())
+                      .filter(
+                        (coupon) => new Date(coupon.endDate) >= new Date()
+                      )
                       .map((coupon) => (
-                        <Card key={coupon.couponId} className="border-green-200 bg-green-50">
+                        <Card
+                          key={coupon.couponId}
+                          className="border-green-200 bg-green-50"
+                        >
                           <CardHeader>
                             <div className="flex items-center justify-between">
-                              <CardTitle className="text-lg">{coupon.couponName}</CardTitle>
+                              <CardTitle className="text-lg">
+                                {coupon.couponName}
+                              </CardTitle>
                               <Badge variant="default" className="bg-green-600">
                                 사용가능
                               </Badge>
                             </div>
-                            <CardDescription>{coupon.couponDescription}</CardDescription>
+                            <CardDescription>
+                              {coupon.couponDescription}
+                            </CardDescription>
                           </CardHeader>
                           <CardContent>
                             <div className="flex items-center justify-between">
                               <div className="text-sm text-gray-600">
-                                <div>발급일: {new Date(coupon.startDate).toLocaleDateString()}</div>
-                                <div>유효기간: {new Date(coupon.endDate).toLocaleDateString()}까지</div>
+                                <div>
+                                  발급일:{" "}
+                                  {new Date(
+                                    coupon.startDate
+                                  ).toLocaleDateString()}
+                                </div>
+                                <div>
+                                  유효기간:{" "}
+                                  {new Date(
+                                    coupon.endDate
+                                  ).toLocaleDateString()}
+                                  까지
+                                </div>
                               </div>
                             </div>
                           </CardContent>
@@ -622,24 +757,43 @@ export default function MyPage() {
               <div>
                 <h3 className="text-lg font-medium mb-4">만료된 쿠폰</h3>
                 <div className="grid gap-4">
-                  {coupons.filter((coupon) => new Date(coupon.endDate) < new Date()).length === 0 ? (
-                    <p className="text-center py-8 text-gray-500">만료된 쿠폰이 없습니다.</p>
+                  {coupons.filter(
+                    (coupon) => new Date(coupon.endDate) < new Date()
+                  ).length === 0 ? (
+                    <p className="text-center py-8 text-gray-500">
+                      만료된 쿠폰이 없습니다.
+                    </p>
                   ) : (
                     coupons
                       .filter((coupon) => new Date(coupon.endDate) < new Date())
                       .map((coupon) => (
-                        <Card key={coupon.couponId} className="opacity-60 border-gray-200 bg-gray-50">
+                        <Card
+                          key={coupon.couponId}
+                          className="opacity-60 border-gray-200 bg-gray-50"
+                        >
                           <CardHeader>
                             <div className="flex items-center justify-between">
-                              <CardTitle className="text-lg">{coupon.couponName}</CardTitle>
+                              <CardTitle className="text-lg">
+                                {coupon.couponName}
+                              </CardTitle>
                               <Badge variant="outline">만료</Badge>
                             </div>
-                            <CardDescription>{coupon.couponDescription}</CardDescription>
+                            <CardDescription>
+                              {coupon.couponDescription}
+                            </CardDescription>
                           </CardHeader>
                           <CardContent>
                             <div className="text-sm text-gray-600">
-                              <div>발급일: {new Date(coupon.startDate).toLocaleDateString()}</div>
-                              <div>만료일: {new Date(coupon.endDate).toLocaleDateString()}</div>
+                              <div>
+                                발급일:{" "}
+                                {new Date(
+                                  coupon.startDate
+                                ).toLocaleDateString()}
+                              </div>
+                              <div>
+                                만료일:{" "}
+                                {new Date(coupon.endDate).toLocaleDateString()}
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
@@ -653,7 +807,9 @@ export default function MyPage() {
           {/* 무비로그 탭 */}
           <TabsContent value="watched" className="space-y-6">
             <div>
-              <h2 className="text-xl font-semibold mb-4">관람한 영화 ({watchedMovies.length}편)</h2>
+              <h2 className="text-xl font-semibold mb-4">
+                관람한 영화 ({watchedMovies.length}편)
+              </h2>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {watchedMovies.map((movie) => (
                   <Card key={movie.id} className="overflow-hidden">
@@ -664,19 +820,26 @@ export default function MyPage() {
                         className="w-full h-64 object-cover"
                       />
                       <div className="absolute top-2 right-2">
-                        <Badge variant="secondary" className="bg-black/70 text-white">
+                        <Badge
+                          variant="secondary"
+                          className="bg-black/70 text-white"
+                        >
                           {movie.genre}
                         </Badge>
                       </div>
                     </div>
                     <CardContent className="p-4">
-                      <h3 className="font-semibold mb-2 line-clamp-2">{movie.movieName}</h3>
+                      <h3 className="font-semibold mb-2 line-clamp-2">
+                        {movie.movieName}
+                      </h3>
                       <div className="flex justify-center mb-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
                             className={`w-4 h-4 ${
-                              star <= movie.rating ? "fill-yellow-400 text-yellow-400" : "text-gray-300"
+                              star <= movie.rating
+                                ? "fill-yellow-400 text-yellow-400"
+                                : "text-gray-300"
                             }`}
                           />
                         ))}
@@ -700,10 +863,14 @@ export default function MyPage() {
           {/* 내 평점 탭 */}
           <TabsContent value="reviews" className="space-y-6">
             <div>
-              <h2 className="text-xl font-semibold mb-4">내가 작성한 평점 ({reviews.length}개)</h2>
+              <h2 className="text-xl font-semibold mb-4">
+                내가 작성한 평점 ({reviews.length}개)
+              </h2>
               <div className="space-y-4">
                 {reviews.length === 0 ? (
-                  <p className="text-center py-8 text-gray-500">작성한 리뷰가 없습니다.</p>
+                  <p className="text-center py-8 text-gray-500">
+                    작성한 리뷰가 없습니다.
+                  </p>
                 ) : (
                   reviews.map((review) => (
                     <Card key={review.reviewId}>
@@ -717,7 +884,9 @@ export default function MyPage() {
                           <div className="flex-1">
                             <div className="flex items-start justify-between mb-3">
                               <div>
-                                <h3 className="font-semibold text-lg">{review.movieName}</h3>
+                                <h3 className="font-semibold text-lg">
+                                  {review.movieName}
+                                </h3>
                                 <div className="flex items-center space-x-2 mt-1">
                                   <div className="flex">
                                     {[1, 2, 3, 4, 5].map((star) => (
@@ -729,24 +898,38 @@ export default function MyPage() {
                                               ? "fill-yellow-400 text-yellow-400 cursor-pointer"
                                               : "text-gray-300 cursor-pointer"
                                             : star <= review.starRating
-                                              ? "fill-yellow-400 text-yellow-400"
-                                              : "text-gray-300"
+                                            ? "fill-yellow-400 text-yellow-400"
+                                            : "text-gray-300"
                                         }`}
-                                        onClick={() => editingReview === review.reviewId && setEditRating(star)}
+                                        onClick={() =>
+                                          editingReview === review.reviewId &&
+                                          setEditRating(star)
+                                        }
                                       />
                                     ))}
                                   </div>
-                                  <span className="text-sm text-gray-500">{new Date(review.dateCreated).toLocaleDateString()}</span>
+                                  <span className="text-sm text-gray-500">
+                                    {new Date(
+                                      review.dateCreated
+                                    ).toLocaleDateString()}
+                                  </span>
                                   <Badge variant="outline">영화</Badge>
                                 </div>
                               </div>
                               <div className="flex space-x-2">
                                 {editingReview === review.reviewId ? (
                                   <>
-                                    <Button size="sm" onClick={handleSaveReview}>
+                                    <Button
+                                      size="sm"
+                                      onClick={handleSaveReview}
+                                    >
                                       저장
                                     </Button>
-                                    <Button size="sm" variant="outline" onClick={() => setEditingReview(null)}>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => setEditingReview(null)}
+                                    >
                                       취소
                                     </Button>
                                   </>
@@ -755,11 +938,23 @@ export default function MyPage() {
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      onClick={() => handleEditReview(review.reviewId, review.contentDesc, review.starRating)}
+                                      onClick={() =>
+                                        handleEditReview(
+                                          review.reviewId,
+                                          review.contentDesc,
+                                          review.starRating
+                                        )
+                                      }
                                     >
                                       <Edit className="w-4 h-4" />
                                     </Button>
-                                    <Button size="sm" variant="outline" onClick={() => handleDeleteReview(review.reviewId)}>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() =>
+                                        handleDeleteReview(review.reviewId)
+                                      }
+                                    >
                                       <Trash2 className="w-4 h-4" />
                                     </Button>
                                   </>
@@ -769,12 +964,16 @@ export default function MyPage() {
                             {editingReview === review.reviewId ? (
                               <Textarea
                                 value={editReviewText}
-                                onChange={(e) => setEditReviewText(e.target.value)}
+                                onChange={(e) =>
+                                  setEditReviewText(e.target.value)
+                                }
                                 rows={3}
                                 placeholder="영화에 대한 감상을 작성해주세요..."
                               />
                             ) : (
-                              <p className="text-gray-700">{review.contentDesc}</p>
+                              <p className="text-gray-700">
+                                {review.contentDesc}
+                              </p>
                             )}
                           </div>
                         </div>
@@ -788,5 +987,5 @@ export default function MyPage() {
         </Tabs>
       </main>
     </div>
-  )
-} 
+  );
+}
