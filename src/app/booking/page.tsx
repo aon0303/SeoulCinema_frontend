@@ -1,6 +1,7 @@
 "use client";
 //const [isLoggedIn, setIsLoggedIn] = useState(true); 이거 임의로 true로함.
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 
 import AllMoviesSchedule from "@/components/movie/all-movies-schedule";
 import SeatSelection from "@/components/booking/seat-selection";
@@ -46,6 +47,7 @@ import { useAuthStore } from "@/stores/authStore";
 
 export default function BookingPage() {
   const { user } = useAuthStore();
+  const searchParams = useSearchParams();
 
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [moviesWithGenres, setMoviesWithGenres] = useState<Movie[]>([]);
@@ -85,7 +87,7 @@ export default function BookingPage() {
     setIsLoggedIn(!!user);
   }, []);
 
-  const fetchScheduleForMovie = async (movieId: number) => {
+  const fetchScheduleForMovie = useCallback(async (movieId: number) => {
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/schedule/available-schedule?movieId=${movieId}`
@@ -98,7 +100,7 @@ export default function BookingPage() {
     } catch (err) {
       console.error("스케줄 조회 실패:", err);
     }
-  };
+  }, []);
 
   // useEffect(() => {
   //   fetchScheduleForMovie(1); // movieId = 1 테스트
@@ -350,6 +352,7 @@ export default function BookingPage() {
             schedule={schedules}
             onShowTimeSelect={handleShowTimeSelect}
             onMovieSelect={fetchScheduleForMovie}
+            initialMovieId={Number(searchParams.get("movieId")) || undefined}
           />
         )}
 

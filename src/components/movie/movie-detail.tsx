@@ -4,43 +4,43 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { Star, X, Clock, Calendar, MapPin } from "lucide-react";
+import { Star, StarHalf, X, Clock, Calendar, MapPin } from "lucide-react";
 import type { Movie } from "@/types/movie/Movie";
 import type { Review } from "@/types/movie/Review";
 import { isCurrentlyShowing } from "@/utils/isCurrentlyShowing";
+import { useAuthStore } from "@/stores/authStore";
+import { createReview } from "@/lib/api/review";
 
 interface MovieDetailProps {
   movie: Movie;
   reviews: Review[];
   isLoggedIn: boolean;
+  isLoading: boolean;
   onClose: () => void;
   onBookingClick: () => void;
   onLoginRequired: () => void;
+  onReviewSubmit: () => void;
 }
 
 export default function MovieDetail({
   movie,
   reviews,
   isLoggedIn,
+  isLoading,
   onClose,
   onBookingClick,
   onLoginRequired,
+  onReviewSubmit,
 }: MovieDetailProps) {
+  const { user } = useAuthStore();
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");
   const [hoveredRating, setHoveredRating] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleReviewSubmit = () => {
-    if (!isLoggedIn) {
+  const handleReviewSubmit = async () => {
+    if (!isLoggedIn || !user) {
       onLoginRequired();
-      return;
-    }
-
-    // 실제로는 관람 여부 확인 필요
-    const hasWatched = true; // 임시
-
-    if (!hasWatched) {
-      alert("관람 후 리뷰를 작성할 수 있습니다.");
       return;
     }
 
@@ -49,12 +49,38 @@ export default function MovieDetail({
       return;
     }
 
-    // 리뷰 제출 로직
-    console.log("리뷰 제출:", { rating, reviewText });
-    setRating(0);
-    setReviewText("");
-    alert("리뷰가 등록되었습니다. 포인트가 지급됩니다!");
+    setIsSubmitting(true);
+    try {
+      await createReview({
+        movieId: movie.movieId,
+        customerId: Number(user.customerInputId),
+        starRating: rating,
+        contentDesc: reviewText,
+      });
+
+      setRating(0);
+      setReviewText("");
+      alert("리뷰가 성공적으로 등록되었습니다.");
+      onReviewSubmit(); // 리뷰 목록 새로고침
+    } catch (error) {
+      console.error("리뷰 등록 실패:", error);
+      alert(
+        error instanceof Error ? error.message : "리뷰 등록에 실패했습니다."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-lg max-w-4xl w-full h-96 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-24 w-24 border-t-2 border-b-2 border-gray-900"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -75,15 +101,22 @@ export default function MovieDetail({
                 alt={movie.title}
                 className="w-full rounded-lg shadow-md"
               />
-              <Button className="w-full" size="lg" onClick={onBookingClick}>
-                예매하기
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={onBookingClick}
+                disabled={!isCurrentlyShowing(movie.releaseDate)}
+              >
+                {isCurrentlyShowing(movie.releaseDate)
+                  ? "예매하기"
+                  : "상영예정"}
               </Button>
             </div>
 
             {/* 영화 정보 */}
             <div className="md:col-span-2 space-y-4">
               <div>
-                <h1 className="text-2xl font-bold mb-2">{movie.title}</h1>
+                <h1 className="text-3xl font-bold mb-2">{movie.title}</h1>
                 <div className="flex items-center space-x-2 mb-4">
                   <Badge
                     variant={
@@ -141,64 +174,97 @@ export default function MovieDetail({
               </div>
 
               <div>
-                <h3 className="font-medium mb-2 text-sm">줄거리</h3>
-                <p className="text-gray-700 leading-relaxed text-sm">
-                  {movie.description}
+                <h3 className="font-medium mb-2">줄거리</h3>
+                <p className="text-gray-700 leading-relaxed">
+                  {movie.movieDesc}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* 리뷰 작성 배너 */}
-          <div className="bg-gradient-to-r from-red-500 to-red-600 text-white p-4 rounded-lg mb-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-lg">
-                  영화 리뷰를 작성하고 포인트를 받으세요!
-                </h3>
-                <p className="text-red-100">
-                  관람 후 리뷰 작성 시 100포인트 지급
-                </p>
+          {isLoggedIn && (
+            <>
+              {/* 리뷰 작성 배너 */}
+              <div className="bg-gradient-to-r from-red-500 to-red-600 text-white p-4 rounded-lg mb-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-lg">
+                      영화 리뷰를 작성하고 포인트를 받으세요!
+                    </h3>
+                    <p className="text-red-100">
+                      관람 후 리뷰 작성 시 100포인트 지급
+                    </p>
+                  </div>
+                  <div className="text-2xl">🎬</div>
+                </div>
               </div>
-              <div className="text-2xl">🎬</div>
-            </div>
-          </div>
 
-          {/* 리뷰 작성 폼 */}
-          <div className="bg-gray-50 p-6 rounded-lg mb-6">
-            <h3 className="font-bold text-lg mb-4">리뷰 작성</h3>
+              {/* 리뷰 작성 폼 */}
+              <div className="bg-gray-50 p-6 rounded-lg mb-6">
+                <h3 className="font-bold text-lg mb-4">리뷰 작성</h3>
 
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">별점</label>
-              <div className="flex space-x-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    className={`w-8 h-8 cursor-pointer transition-colors ${
-                      star <= (hoveredRating || rating)
-                        ? "fill-yellow-400 text-yellow-400"
-                        : "text-gray-300"
-                    }`}
-                    onClick={() => setRating(star)}
-                    onMouseEnter={() => setHoveredRating(star)}
+                <div className="mb-4">
+                  <label className="block text-sm font-medium mb-2">별점</label>
+                  <div
+                    className="flex space-x-1"
                     onMouseLeave={() => setHoveredRating(0)}
+                  >
+                    {[1, 2, 3, 4, 5].map((starIndex) => {
+                      const currentRating = hoveredRating || rating;
+                      let starIcon;
+                      if (currentRating >= starIndex) {
+                        starIcon = (
+                          <Star className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                        );
+                      } else if (currentRating >= starIndex - 0.5) {
+                        starIcon = (
+                          <StarHalf className="w-8 h-8 fill-yellow-400 text-yellow-400" />
+                        );
+                      } else {
+                        starIcon = <Star className="w-8 h-8 text-gray-300" />;
+                      }
+
+                      return (
+                        <div
+                          key={starIndex}
+                          className="relative cursor-pointer"
+                        >
+                          <div
+                            className="absolute w-1/2 h-full left-0 top-0 z-10"
+                            onMouseEnter={() =>
+                              setHoveredRating(starIndex - 0.5)
+                            }
+                            onClick={() => setRating(starIndex - 0.5)}
+                          ></div>
+                          <div
+                            className="absolute w-1/2 h-full right-0 top-0 z-10"
+                            onMouseEnter={() => setHoveredRating(starIndex)}
+                            onClick={() => setRating(starIndex)}
+                          ></div>
+                          {starIcon}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mb-4">
+                  <label className="block text-sm font-medium mb-2">리뷰</label>
+                  <Textarea
+                    placeholder="영화에 대한 감상을 자유롭게 작성해주세요."
+                    value={reviewText}
+                    onChange={(e) => setReviewText(e.target.value)}
+                    rows={4}
+                    disabled={isSubmitting}
                   />
-                ))}
+                </div>
+
+                <Button onClick={handleReviewSubmit} disabled={isSubmitting}>
+                  {isSubmitting ? "등록 중..." : "리뷰 등록"}
+                </Button>
               </div>
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2">리뷰</label>
-              <Textarea
-                placeholder="영화에 대한 감상을 자유롭게 작성해주세요."
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                rows={4}
-              />
-            </div>
-
-            <Button onClick={handleReviewSubmit}>리뷰 등록</Button>
-          </div>
+            </>
+          )}
 
           {/* 리뷰 목록 */}
           <div>
@@ -224,7 +290,7 @@ export default function MovieDetail({
                         </div>
                       </div>
                       <span className="text-sm text-gray-500">
-                        {rev.dateCreated}
+                        {new Date(rev.dateCreated).toLocaleDateString()}
                       </span>
                     </div>
                     <p className="text-gray-700">{rev.content}</p>

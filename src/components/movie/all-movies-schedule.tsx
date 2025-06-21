@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ interface AllMoviesScheduleProps {
   schedule: Schedule[];
   onShowTimeSelect: (schedule: Schedule, movie: Movie) => void;
   onMovieSelect: (movieId: number) => void;
+  initialMovieId?: number;
 }
 
 export default function AllMoviesSchedule({
@@ -20,9 +21,20 @@ export default function AllMoviesSchedule({
   schedule,
   onShowTimeSelect,
   onMovieSelect,
+  initialMovieId,
 }: AllMoviesScheduleProps) {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>("");
+
+  useEffect(() => {
+    if (initialMovieId && movies.length > 0 && !selectedMovie) {
+      const movieToSelect = movies.find((m) => m.movieId === initialMovieId);
+      if (movieToSelect) {
+        setSelectedMovie(movieToSelect);
+        onMovieSelect(movieToSelect.movieId);
+      }
+    }
+  }, [initialMovieId, movies, onMovieSelect, selectedMovie]);
 
   // 선택된 영화의 사용 가능한 날짜 목록 생성
   const getAvailableDates = () => {
