@@ -54,6 +54,7 @@ export interface Booking {
   status: string;
   bookingDate: string;
   bookingNumber: string;
+  imageUrl: String;
 }
 
 // 관람 완료 영화 타입 (무비로그)
