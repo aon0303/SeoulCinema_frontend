@@ -176,7 +176,7 @@ export default function PaymentPage({
         // console.log("쿠폰 데이터")
         // console.log(data)
 
-        const coupon_list = data.map((item: any) => {
+        const coupon_list = data.map((item) => {
           const coupon: Coupon = {
             id: item.couponId,
             name: item.couponName,
@@ -249,7 +249,7 @@ export default function PaymentPage({
     console.log(data)
     tossPaymentsRef.current.requestPayment('카드', {
       amount: data.paymentAmount,
-      orderId: `payment${data.paymentId}`, // 백엔드에서 만든 orderId 사용
+      orderId: `paymenttt${data.paymentId}`, // 백엔드에서 만든 orderId 사용
       orderName: '영화 티켓',
       customerName: '홍길동',
       successUrl: `http://localhost:3000/bridge/success?couponId=${(selectedCoupon === 'none' || !selectedCoupon)? '0' : selectedCoupon}`,

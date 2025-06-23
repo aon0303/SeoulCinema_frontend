@@ -118,21 +118,23 @@ export default function GuestBookingCheckModal({
     if (confirm("예매를 취소하시겠습니까? 취소 수수료가 발생할 수 있습니다.")) {
 
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/test`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            // body: JSON.stringify({ ticketIds: ticektId }),
-          }
+        // 비회원도 JWT 토큰을 사용하므로 기존 bookingAPI.cancelBooking 사용
+        await bookingAPI.cancelBooking(bookingId);
+        
+        // 성공 시 예매 목록에서 해당 예매 제거 또는 상태 업데이트
+        setBookings(prevBookings => 
+          prevBookings.map(booking => 
+            booking.id === bookingId 
+              ? { ...booking, status: "취소완료" }
+              : booking
+          )
         );
-
-        const data = await res.json();
-      }
-      catch(e) {
-        console.log("예매 취소 실패: ", e)
+        
+        alert("예매가 취소되었습니다.");
+      } catch (error) {
+        console.error("예매 취소 실패:", error);
+        const errorMessage = error instanceof Error ? error.message : "예매 취소에 실패했습니다.";
+        alert(errorMessage);
       }
 
       console.log("예매 취소:", bookingId);
