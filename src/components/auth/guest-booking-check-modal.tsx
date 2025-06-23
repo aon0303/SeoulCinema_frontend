@@ -170,13 +170,13 @@ export default function GuestBookingCheckModal({
       // const token = localStorage.getItem("token");
 
       const bookingData = await bookingAPI.getMyBookings();
-
+      console.log(bookingData);
       // const response = await checkGuestBooking(checkData);
 
       const transformedBookings: Booking[] = bookingData.map((booking) => ({
         id: booking.bookingId,
         movieTitle: booking.movieTitle,
-        poster: "/placeholder.svg?height=100&width=75", // TODO: 실제 포스터 URL 연결
+        poster: booking.imageUrl, // TODO: 실제 포스터 URL 연결
         showDate: booking.showDate,
         showTime: booking.showTime,
         theater: booking.theater,
