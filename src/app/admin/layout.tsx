@@ -1,6 +1,5 @@
+// app/admin/layout.tsx
 "use client";
-
-import "@/styles/globals.css";
 
 export default function AdminLayout({
   children,
@@ -8,8 +7,8 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-gray-50">
-      {children}
-    </div>
+    <>
+      <main className="min-h-screen">{children}</main>
+    </>
   );
-} 
+}

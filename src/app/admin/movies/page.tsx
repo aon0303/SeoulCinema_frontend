@@ -1,15 +1,21 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import AdminHeader from "@/components/layout/admin-header"
-import AdminAuthGuard from "@/components/layout/admin-auth-guard"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Badge } from "@/components/ui/badge"
+import { useState, useEffect } from "react";
+import AdminHeader from "@/components/layout/admin-header";
+import AdminAuthGuard from "@/components/layout/admin-auth-guard";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -17,197 +23,281 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Plus, Edit, Trash2, Search, Loader2 } from "lucide-react"
-import { movieApi, genreApi } from "@/lib/api"
-
-interface Movie {
-  movieId: number;
-  movieName: string;
-  directorName: string;
-  releaseDate: string;
-  viewRating: string;
-  runningTime: number;
-  coo: string;
-  movieDesc: string;
-  imageUrl?: string;
-  genres?: Array<{genreId: number; genreName: string}>;
-  actors?: Array<{actorId: number; actorName: string}>;
-}
-
-interface Genre {
-  genreId: number;
-  genreName: string;
-}
+} from "@/components/ui/dialog";
+import { Plus, Edit, Trash2, Search, Loader2 } from "lucide-react";
+import type { Movie } from "@/types/movie/Movie";
+import type { Genre } from "@/types/movie/Genre";
+import type { Actor } from "@/types/movie/Actor";
+import { movieApi, genreApi, actorApi } from "@/lib/api";
 
 export default function AdminMoviesPage() {
-  const [movies, setMovies] = useState<Movie[]>([])
-  const [genres, setGenres] = useState<Genre[]>([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [selectedGenre, setSelectedGenre] = useState<string>("전체")
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
-  const [editingMovie, setEditingMovie] = useState<Movie | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [genres, setGenres] = useState<Genre[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState<string>("전체");
+  const [selectedGenres, setSelectedGenres] = useState<number[]>([]);
+  const [selectedActors, setSelectedActors] = useState<number[]>([]);
+  const [actors, setActors] = useState<Actor[]>([]);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingMovie, setEditingMovie] = useState<Movie | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [actorSearch, setActorSearch] = useState("");
+  const filteredActors = actors.filter((actor) =>
+    actor.actorName.toLowerCase().includes(actorSearch.toLowerCase())
+  );
+
+  function removeUndefined(obj: Record<string, any>) {
+    return Object.fromEntries(
+      Object.entries(obj).filter(([_, value]) => value !== undefined)
+    );
+  }
 
   const [movieForm, setMovieForm] = useState({
     movieName: "",
-    directorName: "",
+    director: "",
     viewRating: "",
     runningTime: "",
     coo: "",
     releaseDate: "",
     movieDesc: "",
     imageUrl: "",
-  })
+  });
 
-  const ratings = ["전체 관람가", "12세 이상", "15세 이상", "청소년 관람불가"]
+  const ratings = ["전체 관람가", "12세 이상", "15세 이상", "청소년 관람불가"];
 
   useEffect(() => {
-    loadMovies()
-    loadGenres()
-  }, [])
+    loadMovies();
+    loadGenres();
+    loadActors();
+  }, []);
+
+  const loadActors = async () => {
+    try {
+      const data = await actorApi.getAllActors(); // actorApi는 미리 정의되어 있어야 합니다
+      setActors(data || []);
+    } catch (err) {
+      console.error("Load actors error:", err);
+    }
+  };
 
   const loadMovies = async () => {
     try {
-      setIsLoading(true)
-      setError(null)
-      const data = await movieApi.getAllMovies()
-      setMovies(data || [])
+      setIsLoading(true);
+      setError(null);
+      const data = await movieApi.getAllMovies();
+      setMovies(data || []);
     } catch (err) {
-      setError('영화 목록을 불러오는 중 오류가 발생했습니다.')
-      console.error('Load movies error:', err)
+      setError("영화 목록을 불러오는 중 오류가 발생했습니다.");
+      console.error("Load movies error:", err);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const loadGenres = async () => {
     try {
-      const data = await genreApi.getAllGenres()
-      setGenres(data || [])
+      const data = await genreApi.getAllGenres();
+      setGenres(data || []);
     } catch (err) {
-      console.error('Load genres error:', err)
+      console.error("Load genres error:", err);
     }
-  }
+  };
 
   const filteredMovies = movies.filter((movie) => {
-    const matchesSearch = movie.movieName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         movie.directorName.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesGenre = selectedGenre === "전체" || 
-                        movie.genres?.some(genre => genre.genreName === selectedGenre)
-    return matchesSearch && matchesGenre
-  })
+    const title = movie.title || "";
+    const director = movie.director || "";
+    const searchLower = searchTerm.toLowerCase();
+
+    const matchesSearch =
+      title.toLowerCase().includes(searchLower) ||
+      director.toLowerCase().includes(searchLower);
+    const matchesGenre =
+      selectedGenre === "전체" ||
+      movie.genres?.some((genre) => genre.genreName === selectedGenre);
+    return matchesSearch && matchesGenre;
+  });
 
   const handleAddMovie = async () => {
     try {
-      setIsSaving(true)
-      setError(null)
-      
+      setIsSaving(true);
+      setError(null);
+
+      const createdMovie = await movieApi.createMovie(movieForm);
+
       const movieData = {
         movieName: movieForm.movieName,
-        directorName: movieForm.directorName,
+        directorName: movieForm.director,
         viewRating: movieForm.viewRating,
         runningTime: parseInt(movieForm.runningTime),
         coo: movieForm.coo,
         releaseDate: movieForm.releaseDate,
         movieDesc: movieForm.movieDesc,
         imageUrl: movieForm.imageUrl || null,
+      };
+
+      if (selectedGenres.length > 0) {
+        await fetch(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/movie-genre`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              movieId: createdMovie.movieId,
+              movieGenres: selectedGenres,
+            }),
+          }
+        );
       }
-      
-      await movieApi.createMovie(movieData)
-      await loadMovies() // 목록 새로고침
-      
+      if (selectedActors.length > 0) {
+        await fetch(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/movie-actor`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              movieId: createdMovie.movieId,
+              movieActors: selectedActors,
+            }),
+          }
+        );
+      }
+
+      await loadMovies(); // 목록 새로고침
+
       // 폼 초기화
       setMovieForm({
         movieName: "",
-        directorName: "",
+        director: "",
         viewRating: "",
         runningTime: "",
         coo: "",
         releaseDate: "",
         movieDesc: "",
         imageUrl: "",
-      })
-      setIsAddDialogOpen(false)
-      alert('영화가 등록되었습니다.')
+      });
+      setSelectedGenres([]);
+      setIsAddDialogOpen(false);
+      alert("영화가 등록되었습니다.");
     } catch (err) {
-      setError('영화 등록 중 오류가 발생했습니다.')
-      console.error('Create movie error:', err)
+      setError("영화 등록 중 오류가 발생했습니다.");
+      console.error("Create movie error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleEditMovie = (movie: Movie) => {
-    setEditingMovie(movie)
+    setEditingMovie(movie);
     setMovieForm({
-      movieName: movie.movieName,
-      directorName: movie.directorName,
+      movieName: movie.title,
+      director: movie.director,
       viewRating: movie.viewRating,
       runningTime: movie.runningTime.toString(),
-      coo: movie.coo,
+      coo: movie.coo || "",
       releaseDate: movie.releaseDate,
-      movieDesc: movie.movieDesc,
+      movieDesc: movie.description,
       imageUrl: movie.imageUrl || "",
-    })
-  }
+    });
+
+    setSelectedGenres(movie.genres?.map((g) => g.genreId) || []);
+    setSelectedActors(movie.actors?.map((a) => a.actorId) || []);
+  };
 
   const handleUpdateMovie = async () => {
-    if (!editingMovie) return
-    
+    if (!editingMovie) return;
+
     try {
-      setIsSaving(true)
-      setError(null)
-      
+      setIsSaving(true);
+      setError(null);
+
       const movieData = {
         movieName: movieForm.movieName,
-        directorName: movieForm.directorName,
+        directorName: movieForm.director,
         viewRating: movieForm.viewRating,
         runningTime: parseInt(movieForm.runningTime),
         coo: movieForm.coo,
         releaseDate: movieForm.releaseDate,
         movieDesc: movieForm.movieDesc,
         imageUrl: movieForm.imageUrl || null,
-      }
-      
-      await movieApi.updateMovie(editingMovie.movieId, movieData)
-      await loadMovies() // 목록 새로고침
-      
-      setEditingMovie(null)
+      };
+
+      const sanitizedMovieData = removeUndefined(movieData);
+      console.log(
+        "🎯 전송할 최종 JSON",
+        JSON.stringify(sanitizedMovieData, null, 2)
+      );
+
+      // 영화 정보 수정
+      await movieApi.updateMovie(editingMovie.movieId, movieData);
+
+      // 🎯 장르 수정
+      await movieApi.updateMovieGenres(editingMovie.movieId, selectedGenres);
+
+      // 🎯 배우 수정
+      await movieApi.updateMovieActors(editingMovie.movieId, selectedActors);
+
+      // 새로고침
+      await loadMovies();
+
+      // 초기화
+      setEditingMovie(null);
       setMovieForm({
         movieName: "",
-        directorName: "",
+        director: "",
         viewRating: "",
         runningTime: "",
         coo: "",
         releaseDate: "",
         movieDesc: "",
         imageUrl: "",
-      })
-      alert('영화 정보가 수정되었습니다.')
+      });
+      setSelectedGenres([]);
+      setSelectedActors([]);
+      setEditingMovie(null);
+      alert("영화 정보가 수정되었습니다.");
     } catch (err) {
-      setError('영화 수정 중 오류가 발생했습니다.')
-      console.error('Update movie error:', err)
+      setError("영화 수정 중 오류가 발생했습니다.");
+      console.error("Update movie error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleDeleteMovie = async (movieId: number) => {
-    if (!confirm('정말로 이 영화를 삭제하시겠습니까?')) return
-    
+    if (!confirm("정말로 이 영화를 삭제하시겠습니까?")) return;
+
     try {
-      setError(null)
-      await movieApi.deleteMovie(movieId)
-      await loadMovies() // 목록 새로고침
-      alert('영화가 삭제되었습니다.')
+      setError(null);
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/movies/${movieId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`삭제 실패: ${response.status}`);
+      }
+
+      await loadMovies(); // 목록 새로고침
+      alert("영화가 삭제되었습니다.");
     } catch (err) {
-      setError('영화 삭제 중 오류가 발생했습니다.')
-      console.error('Delete movie error:', err)
+      setError("영화 삭제 중 오류가 발생했습니다.");
+      console.error("Delete movie error:", err);
     }
-  }
+  };
 
   return (
     <AdminAuthGuard>
@@ -218,10 +308,12 @@ export default function AdminMoviesPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold mb-2">영화 관리</h1>
-              <p className="text-gray-600">영화 등록, 수정, 삭제를 관리합니다</p>
+              <p className="text-gray-600">
+                영화 등록, 수정, 삭제를 관리합니다
+              </p>
             </div>
 
-            <Dialog>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="w-4 h-4 mr-2" />
@@ -244,29 +336,70 @@ export default function AdminMoviesPage() {
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="movieName">영화 제목*</Label>
+                    <Label htmlFor="title">영화 제목*</Label>
                     <Input
-                      id="movieName"
+                      id="title"
                       value={movieForm.movieName}
-                      onChange={(e) => setMovieForm({ ...movieForm, movieName: e.target.value })}
+                      onChange={(e) =>
+                        setMovieForm({
+                          ...movieForm,
+                          movieName: e.target.value,
+                        })
+                      }
                       placeholder="영화 제목을 입력하세요"
                     />
                   </div>
 
                   <div>
-                    <Label htmlFor="directorName">감독*</Label>
+                    <Label htmlFor="director">감독</Label>
                     <Input
-                      id="directorName"
-                      value={movieForm.directorName}
-                      onChange={(e) => setMovieForm({ ...movieForm, directorName: e.target.value })}
+                      id="director"
+                      value={movieForm.director}
+                      onChange={(e) =>
+                        setMovieForm({
+                          ...movieForm,
+                          director: e.target.value,
+                        })
+                      }
                       placeholder="감독명을 입력하세요"
                     />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="genres">장르 선택</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {genres.map((genre) => (
+                        <button
+                          key={genre.genreId}
+                          type="button"
+                          className={`px-3 py-1 border rounded-full text-sm ${
+                            selectedGenres.includes(genre.genreId)
+                              ? "bg-red-500 text-white"
+                              : "bg-gray-100 text-gray-700"
+                          }`}
+                          onClick={() => {
+                            setSelectedGenres((prev) =>
+                              prev.includes(genre.genreId)
+                                ? prev.filter((id) => id !== genre.genreId)
+                                : [...prev, genre.genreId]
+                            );
+                          }}
+                        >
+                          {genre.genreName}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="viewRating">관람등급*</Label>
-                      <Select value={movieForm.viewRating} onValueChange={(value) => setMovieForm({ ...movieForm, viewRating: value })}>
+                      <Select
+                        value={movieForm.viewRating}
+                        onValueChange={(value) =>
+                          setMovieForm({ ...movieForm, viewRating: value })
+                        }
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="관람등급 선택" />
                         </SelectTrigger>
@@ -285,7 +418,12 @@ export default function AdminMoviesPage() {
                       <Input
                         id="runningTime"
                         value={movieForm.runningTime}
-                        onChange={(e) => setMovieForm({ ...movieForm, runningTime: e.target.value })}
+                        onChange={(e) =>
+                          setMovieForm({
+                            ...movieForm,
+                            runningTime: e.target.value,
+                          })
+                        }
                         placeholder="120"
                         type="number"
                       />
@@ -294,11 +432,13 @@ export default function AdminMoviesPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="coo">제작국가*</Label>
+                      <Label htmlFor="coo">제작국가</Label>
                       <Input
                         id="coo"
                         value={movieForm.coo}
-                        onChange={(e) => setMovieForm({ ...movieForm, coo: e.target.value })}
+                        onChange={(e) =>
+                          setMovieForm({ ...movieForm, coo: e.target.value })
+                        }
                         placeholder="대한민국"
                       />
                     </div>
@@ -308,7 +448,12 @@ export default function AdminMoviesPage() {
                       <Input
                         id="releaseDate"
                         value={movieForm.releaseDate}
-                        onChange={(e) => setMovieForm({ ...movieForm, releaseDate: e.target.value })}
+                        onChange={(e) =>
+                          setMovieForm({
+                            ...movieForm,
+                            releaseDate: e.target.value,
+                          })
+                        }
                         type="date"
                       />
                     </div>
@@ -319,9 +464,71 @@ export default function AdminMoviesPage() {
                     <Input
                       id="imageUrl"
                       value={movieForm.imageUrl}
-                      onChange={(e) => setMovieForm({ ...movieForm, imageUrl: e.target.value })}
+                      onChange={(e) =>
+                        setMovieForm({ ...movieForm, imageUrl: e.target.value })
+                      }
                       placeholder="포스터 이미지 URL (선택사항)"
                     />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="actors">배우 검색 및 선택</Label>
+                    <Input
+                      id="actor-search-add"
+                      placeholder="배우 이름을 검색하세요"
+                      value={actorSearch}
+                      onChange={(e) => setActorSearch(e.target.value)}
+                    />
+
+                    {actorSearch.trim() !== "" && filteredActors.length > 0 && (
+                      <div className="mt-2 border rounded bg-white max-h-40 overflow-y-auto shadow-sm z-10 relative">
+                        {filteredActors.map((actor) => (
+                          <div
+                            key={actor.actorId}
+                            className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm flex justify-between items-center"
+                            onClick={() => {
+                              if (!selectedActors.includes(actor.actorId)) {
+                                setSelectedActors([
+                                  ...selectedActors,
+                                  actor.actorId,
+                                ]);
+                              }
+                              setActorSearch(""); // 검색 초기화
+                            }}
+                          >
+                            <span>{actor.actorName}</span>
+                            <span className="text-gray-500 text-xs">
+                              {actor.birthDate ?? "생일 정보 없음"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* 선택된 배우 리스트 */}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {selectedActors.map((actorId) => {
+                        const actor = actors.find((a) => a.actorId === actorId);
+                        return (
+                          <span
+                            key={actorId}
+                            className="flex items-center bg-red-500 text-white text-sm rounded-full px-3 py-1"
+                          >
+                            {actor?.actorName}
+                            <button
+                              className="ml-2 text-white hover:text-gray-200"
+                              onClick={() =>
+                                setSelectedActors(
+                                  selectedActors.filter((id) => id !== actorId)
+                                )
+                              }
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div>
@@ -329,7 +536,12 @@ export default function AdminMoviesPage() {
                     <Textarea
                       id="movieDesc"
                       value={movieForm.movieDesc}
-                      onChange={(e) => setMovieForm({ ...movieForm, movieDesc: e.target.value })}
+                      onChange={(e) =>
+                        setMovieForm({
+                          ...movieForm,
+                          movieDesc: e.target.value,
+                        })
+                      }
                       placeholder="영화 줄거리를 입력하세요"
                       rows={4}
                     />
@@ -345,7 +557,9 @@ export default function AdminMoviesPage() {
                     취소
                   </Button>
                   <Button onClick={handleAddMovie} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {isSaving && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     등록
                   </Button>
                 </div>
@@ -386,7 +600,7 @@ export default function AdminMoviesPage() {
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-red-700">{error}</p>
-              <button 
+              <button
                 onClick={loadMovies}
                 className="mt-2 text-red-600 underline hover:text-red-700"
               >
@@ -402,59 +616,78 @@ export default function AdminMoviesPage() {
               <span className="ml-2">영화 목록을 불러오는 중...</span>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
               {filteredMovies.map((movie) => (
-                <Card key={movie.movieId} className="overflow-hidden">
-                  <div className="aspect-[3/4] bg-gray-200 flex items-center justify-center">
+                <Card
+                  key={movie.movieId}
+                  className="overflow-hidden flex flex-col h-full p-0"
+                >
+                  <div className="aspect-[2/3] w-full bg-gray-200">
                     {movie.imageUrl ? (
                       <img
                         src={movie.imageUrl}
-                        alt={movie.movieName}
-                        className="w-full h-full object-cover"
-                        onError={() => {
-                          // 포스터 로드 실패 시 처리 (필요시 상태 업데이트)
-                        }}
+                        alt={movie.title}
+                        className="w-full h-full object-cover block"
                       />
                     ) : (
-                      <div className="text-gray-500 text-center">
-                        <div className="text-lg font-medium">포스터 없음</div>
+                      <div className="w-full h-full flex items-center justify-center text-gray-500 text-sm">
+                        포스터 없음
                       </div>
                     )}
                   </div>
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex items-start justify-between">
-                      <h3 className="font-bold text-lg line-clamp-2">{movie.movieName}</h3>
-                      <Badge variant="secondary">{movie.viewRating}</Badge>
-                    </div>
-                    <p className="text-sm text-gray-600">감독: {movie.directorName}</p>
-                    <p className="text-sm text-gray-600">
-                      {movie.runningTime}분 | {movie.coo} | {movie.releaseDate}
-                    </p>
-                    {movie.genres && movie.genres.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {movie.genres.map((genre) => (
-                          <Badge key={genre.genreId} variant="outline" className="text-xs">
-                            {genre.genreName}
-                          </Badge>
-                        ))}
+
+                  <CardContent className="p-3 flex flex-col h-full">
+                    <div className="flex-1">
+                      <div className="flex items-start justify-between">
+                        <h3 className="font-bold text-lg line-clamp-2 mt-0 mb-0">
+                          {movie.title}
+                        </h3>
+                        <Badge variant="secondary" className="text-xs">
+                          {movie.viewRating}
+                        </Badge>
                       </div>
-                    )}
-                    <p className="text-sm text-gray-600 line-clamp-3">{movie.movieDesc}</p>
-                    <div className="flex space-x-2 pt-2">
+                      <p className="text-xs text-gray-600 p-1">
+                        감독: {movie.director}
+                      </p>
+                      <p className="text-xs text-gray-600 p-1">
+                        {movie.runningTime}분 | {movie.coo} |{" "}
+                        {movie.releaseDate}
+                      </p>
+                      {movie.genres?.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {movie.genres.map((genre) => (
+                            <Badge
+                              key={genre.genreId}
+                              variant="outline"
+                              className="text-xs"
+                            >
+                              {genre.genreName}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-xs text-gray-600 line-clamp-2">
+                        {movie.description}
+                      </p>
+                    </div>
+
+                    <div className="flex gap-1 mt-4">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleEditMovie(movie)}
+                        className="text-xs px-2 py-1 h-auto"
                       >
-                        <Edit className="w-4 h-4 mr-1" />
+                        <Edit className="w-3 h-3 mr-1" />
                         수정
                       </Button>
                       <Button
                         size="sm"
                         variant="destructive"
                         onClick={() => handleDeleteMovie(movie.movieId)}
+                        className="text-xs px-2 py-1 h-auto"
                       >
-                        <Trash2 className="w-4 h-4 mr-1" />
+                        <Trash2 className="w-3 h-3 mr-1" />
                         삭제
                       </Button>
                     </div>
@@ -467,136 +700,258 @@ export default function AdminMoviesPage() {
           {!isLoading && filteredMovies.length === 0 && (
             <div className="text-center py-12">
               <p className="text-gray-500 text-lg">
-                {searchTerm || selectedGenre !== "전체" 
-                  ? "검색 조건에 맞는 영화가 없습니다." 
+                {searchTerm || selectedGenre !== "전체"
+                  ? "검색 조건에 맞는 영화가 없습니다."
                   : "등록된 영화가 없습니다."}
               </p>
             </div>
           )}
 
           {/* 영화 수정 모달 */}
-          {editingMovie && (
-            <Dialog>
-              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>영화 정보 수정</DialogTitle>
-                  <DialogDescription>
-                    영화 정보를 수정하고 저장하세요.
-                  </DialogDescription>
-                </DialogHeader>
+          <Dialog
+            open={!!editingMovie}
+            onOpenChange={(open) => !open && setEditingMovie(null)}
+          >
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>영화 정보 수정</DialogTitle>
+                <DialogDescription>
+                  영화 정보를 수정하고 저장하세요.
+                </DialogDescription>
+              </DialogHeader>
 
-                {error && (
-                  <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700">
-                    {error}
+              {error && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700">
+                  {error}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div>
+                  <Label htmlFor="edit-title">영화 제목*</Label>
+                  <Input
+                    id="edit-title"
+                    value={movieForm.movieName}
+                    onChange={(e) =>
+                      setMovieForm({
+                        ...movieForm,
+                        movieName: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="edit-director">감독</Label>
+                  <Input
+                    id="edit-director"
+                    value={movieForm.director}
+                    onChange={(e) =>
+                      setMovieForm({
+                        ...movieForm,
+                        director: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="genres">장르 선택</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {genres.map((genre) => (
+                      <button
+                        key={genre.genreId}
+                        type="button"
+                        className={`px-3 py-1 border rounded-full text-sm ${
+                          selectedGenres.includes(genre.genreId)
+                            ? "bg-red-500 text-white"
+                            : "bg-gray-100 text-gray-700"
+                        }`}
+                        onClick={() => {
+                          setSelectedGenres((prev) =>
+                            prev.includes(genre.genreId)
+                              ? prev.filter((id) => id !== genre.genreId)
+                              : [...prev, genre.genreId]
+                          );
+                        }}
+                      >
+                        {genre.genreName}
+                      </button>
+                    ))}
                   </div>
-                )}
+                </div>
 
-                <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="edit-movieName">영화 제목*</Label>
+                    <Label htmlFor="edit-viewRating">관람등급*</Label>
+                    <Select
+                      value={movieForm.viewRating}
+                      onValueChange={(value) =>
+                        setMovieForm({ ...movieForm, viewRating: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ratings.map((rating) => (
+                          <SelectItem key={rating} value={rating}>
+                            {rating}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-runningTime">상영시간(분)*</Label>
                     <Input
-                      id="edit-movieName"
-                      value={movieForm.movieName}
-                      onChange={(e) => setMovieForm({ ...movieForm, movieName: e.target.value })}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-directorName">감독*</Label>
-                    <Input
-                      id="edit-directorName"
-                      value={movieForm.directorName}
-                      onChange={(e) => setMovieForm({ ...movieForm, directorName: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="edit-viewRating">관람등급*</Label>
-                      <Select value={movieForm.viewRating} onValueChange={(value) => setMovieForm({ ...movieForm, viewRating: value })}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ratings.map((rating) => (
-                            <SelectItem key={rating} value={rating}>
-                              {rating}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <Label htmlFor="edit-runningTime">상영시간(분)*</Label>
-                      <Input
-                        id="edit-runningTime"
-                        value={movieForm.runningTime}
-                        onChange={(e) => setMovieForm({ ...movieForm, runningTime: e.target.value })}
-                        type="number"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="edit-coo">제작국가*</Label>
-                      <Input
-                        id="edit-coo"
-                        value={movieForm.coo}
-                        onChange={(e) => setMovieForm({ ...movieForm, coo: e.target.value })}
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="edit-releaseDate">개봉일*</Label>
-                      <Input
-                        id="edit-releaseDate"
-                        value={movieForm.releaseDate}
-                        onChange={(e) => setMovieForm({ ...movieForm, releaseDate: e.target.value })}
-                        type="date"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-imageUrl">포스터 URL</Label>
-                    <Input
-                      id="edit-imageUrl"
-                      value={movieForm.imageUrl}
-                      onChange={(e) => setMovieForm({ ...movieForm, imageUrl: e.target.value })}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="edit-movieDesc">줄거리*</Label>
-                    <Textarea
-                      id="edit-movieDesc"
-                      value={movieForm.movieDesc}
-                      onChange={(e) => setMovieForm({ ...movieForm, movieDesc: e.target.value })}
-                      rows={4}
+                      id="edit-runningTime"
+                      value={movieForm.runningTime}
+                      onChange={(e) =>
+                        setMovieForm({
+                          ...movieForm,
+                          runningTime: e.target.value,
+                        })
+                      }
+                      type="number"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 mt-6">
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditingMovie(null)}
-                    disabled={isSaving}
-                  >
-                    취소
-                  </Button>
-                  <Button onClick={handleUpdateMovie} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                    수정
-                  </Button>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="edit-coo">제작국가</Label>
+                    <Input
+                      id="edit-coo"
+                      value={movieForm.coo}
+                      onChange={(e) =>
+                        setMovieForm({ ...movieForm, coo: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="edit-releaseDate">개봉일*</Label>
+                    <Input
+                      id="edit-releaseDate"
+                      value={movieForm.releaseDate}
+                      onChange={(e) =>
+                        setMovieForm({
+                          ...movieForm,
+                          releaseDate: e.target.value,
+                        })
+                      }
+                      type="date"
+                    />
+                  </div>
                 </div>
-              </DialogContent>
-            </Dialog>
-          )}
+
+                <div>
+                  <Label htmlFor="edit-imageUrl">포스터 URL</Label>
+                  <Input
+                    id="edit-imageUrl"
+                    value={movieForm.imageUrl}
+                    onChange={(e) =>
+                      setMovieForm({ ...movieForm, imageUrl: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="actors">배우 검색 및 선택</Label>
+                  <Input
+                    id="actor-search"
+                    placeholder="배우 이름을 검색하세요"
+                    value={actorSearch}
+                    onChange={(e) => setActorSearch(e.target.value)}
+                  />
+                  {/* 검색어 있을 때만 목록 노출 */}
+                  {actorSearch.trim() !== "" && filteredActors.length > 0 && (
+                    <div className="mt-2 border rounded bg-white max-h-40 overflow-y-auto shadow-sm z-10 relative">
+                      {filteredActors.map((actor) => (
+                        <div
+                          key={actor.actorId}
+                          className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm flex justify-between items-center"
+                          onClick={() => {
+                            if (!selectedActors.includes(actor.actorId)) {
+                              setSelectedActors([
+                                ...selectedActors,
+                                actor.actorId,
+                              ]);
+                            }
+                            setActorSearch(""); // 검색 초기화
+                          }}
+                        >
+                          <span>{actor.actorName}</span>
+                          <span className="text-gray-500 text-xs">
+                            {actor.birthDate ?? "생일 정보 없음"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 선택된 배우 토큰 */}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {selectedActors.map((actorId) => {
+                      const actor = actors.find((a) => a.actorId === actorId);
+                      return (
+                        <span
+                          key={actorId}
+                          className="flex items-center bg-red-500 text-white text-sm rounded-full px-3 py-1"
+                        >
+                          {actor?.actorName}
+                          <button
+                            className="ml-2 text-white hover:text-gray-200"
+                            onClick={() =>
+                              setSelectedActors(
+                                selectedActors.filter((id) => id !== actorId)
+                              )
+                            }
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="edit-movieDesc">줄거리*</Label>
+                  <Textarea
+                    id="edit-movieDesc"
+                    value={movieForm.movieDesc}
+                    onChange={(e) =>
+                      setMovieForm({
+                        ...movieForm,
+                        movieDesc: e.target.value,
+                      })
+                    }
+                    rows={4}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 mt-6">
+                <Button
+                  variant="outline"
+                  onClick={() => setEditingMovie(null)}
+                  disabled={isSaving}
+                >
+                  취소
+                </Button>
+                <Button onClick={handleUpdateMovie} disabled={isSaving}>
+                  {isSaving && (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  )}
+                  수정
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </main>
       </div>
     </AdminAuthGuard>
-  )
+  );
 }

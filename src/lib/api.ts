@@ -1,4 +1,5 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
 // API 호출 유틸리티 함수
 async function apiCall(endpoint: string, options: RequestInit = {}) {
@@ -11,7 +12,12 @@ async function apiCall(endpoint: string, options: RequestInit = {}) {
   };
 
   // 토큰이 있으면 Authorization 헤더 추가
-  const token = localStorage.getItem("admin_token");
+  // 클라이언트 사이드에서만 localStorage 접근
+  let token = null;
+  if (typeof window !== "undefined") {
+    token = localStorage.getItem("admin_token");
+  }
+
   if (token) {
     defaultHeaders["Authorization"] = `Bearer ${token}`;
     console.log(`🔐 Using token: ${token.substring(0, 10)}...`);
@@ -84,6 +90,56 @@ export const movieApi = {
     apiCall(`/admin/movies/${movieId}`, {
       method: "DELETE",
     }),
+
+  // 영화 장르 수정
+  updateMovieGenres: async (movieId: number, genreIds: number[]) => {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/movie-genre/${movieId}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ movieGenres: genreIds }),
+      }
+    );
+
+    if (res.status === 204) return; // ✅ No Content면 json() 하지 말기
+    if (!res.ok) throw new Error("장르 수정 실패");
+
+    const contentType = res.headers.get("Content-Type");
+    if (contentType?.includes("application/json")) {
+      return await res.json();
+    } else {
+      return; // 빈 응답일 경우 아무것도 하지 않음
+    }
+  },
+
+  // 영화 배우 수정
+  updateMovieActors: async (movieId: number, actorIds: number[]) => {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/movie-actor/${movieId}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ movieActors: actorIds }),
+      }
+    );
+
+    if (res.status === 204) return;
+    if (!res.ok) throw new Error("배우 수정 실패");
+
+    const contentType = res.headers.get("Content-Type");
+    if (contentType?.includes("application/json")) {
+      return await res.json();
+    } else {
+      return;
+    }
+  },
 };
 
 // 배우 관리 API
@@ -134,6 +190,29 @@ export const genreApi = {
   // 장르 삭제
   deleteGenre: (genreId: number) =>
     apiCall(`/admin/genres/${genreId}`, {
+      method: "DELETE",
+    }),
+};
+
+// 상영 스케줄 관리 API
+export const scheduleApi = {
+  // 모든 상영일정 조회
+  getAllSchedules: () => apiCall("/admin/schedules"),
+
+  // 상영일정 생성 (간단)
+  createSchedule: (scheduleData: {
+    movieId: number;
+    theaterId: number;
+    scheduleStartTime: string; // ISO format
+  }) =>
+    apiCall("/admin/schedules", {
+      method: "POST",
+      body: JSON.stringify(scheduleData),
+    }),
+
+  // 상영일정 삭제
+  deleteSchedule: (scheduleId: number) =>
+    apiCall(`/admin/schedules/${scheduleId}`, {
       method: "DELETE",
     }),
 };
@@ -224,32 +303,6 @@ export const seatApi = {
   // 좌석 삭제
   deleteSeat: (seatId: number) =>
     apiCall(`/admin/seats/${seatId}`, {
-      method: "DELETE",
-    }),
-};
-
-// 상영 스케줄 관리 API
-export const scheduleApi = {
-  // 모든 스케줄 조회
-  getAllSchedules: () => apiCall("/admin/schedules"),
-
-  // 스케줄 생성
-  createSchedule: (scheduleData: any) =>
-    apiCall("/admin/schedules", {
-      method: "POST",
-      body: JSON.stringify(scheduleData),
-    }),
-
-  // 스케줄 수정
-  updateSchedule: (scheduleId: number, scheduleData: any) =>
-    apiCall(`/admin/schedules/${scheduleId}`, {
-      method: "PUT",
-      body: JSON.stringify(scheduleData),
-    }),
-
-  // 스케줄 삭제
-  deleteSchedule: (scheduleId: number) =>
-    apiCall(`/admin/schedules/${scheduleId}`, {
       method: "DELETE",
     }),
 };
