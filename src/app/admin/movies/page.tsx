@@ -61,6 +61,7 @@ export default function AdminMoviesPage() {
     runningTime: "",
     coo: "",
     releaseDate: "",
+    endDate: "",
     movieDesc: "",
     imageUrl: "",
   });
@@ -133,6 +134,7 @@ export default function AdminMoviesPage() {
         runningTime: parseInt(movieForm.runningTime),
         coo: movieForm.coo,
         releaseDate: movieForm.releaseDate,
+        endDate: movieForm.endDate || null,
         movieDesc: movieForm.movieDesc,
         imageUrl: movieForm.imageUrl || null,
       };
@@ -180,6 +182,7 @@ export default function AdminMoviesPage() {
         runningTime: "",
         coo: "",
         releaseDate: "",
+        endDate: "",
         movieDesc: "",
         imageUrl: "",
       });
@@ -203,6 +206,7 @@ export default function AdminMoviesPage() {
       runningTime: movie.runningTime.toString(),
       coo: movie.coo || "",
       releaseDate: movie.releaseDate,
+      endDate: movie.endDate || "",
       movieDesc: movie.description,
       imageUrl: movie.imageUrl || "",
     });
@@ -225,6 +229,7 @@ export default function AdminMoviesPage() {
         runningTime: parseInt(movieForm.runningTime),
         coo: movieForm.coo,
         releaseDate: movieForm.releaseDate,
+        endDate: movieForm.endDate || null,
         movieDesc: movieForm.movieDesc,
         imageUrl: movieForm.imageUrl || null,
       };
@@ -256,6 +261,7 @@ export default function AdminMoviesPage() {
         runningTime: "",
         coo: "",
         releaseDate: "",
+        endDate: "",
         movieDesc: "",
         imageUrl: "",
       });
@@ -457,6 +463,20 @@ export default function AdminMoviesPage() {
                         type="date"
                       />
                     </div>
+                    <div>
+                      <Label htmlFor="endDate">종영일</Label>
+                      <Input
+                        id="endDate"
+                        value={movieForm.endDate}
+                        onChange={(e) =>
+                          setMovieForm({
+                            ...movieForm,
+                            endDate: e.target.value,
+                          })
+                        }
+                        type="date"
+                      />
+                    </div>
                   </div>
 
                   <div>
@@ -532,7 +552,7 @@ export default function AdminMoviesPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="movieDesc">줄거리*</Label>
+                    <Label htmlFor="movieDesc">줄거리</Label>
                     <Textarea
                       id="movieDesc"
                       value={movieForm.movieDesc}
@@ -653,19 +673,20 @@ export default function AdminMoviesPage() {
                         {movie.runningTime}분 | {movie.coo} |{" "}
                         {movie.releaseDate}
                       </p>
-                      {movie.genres?.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {movie.genres.map((genre) => (
-                            <Badge
-                              key={genre.genreId}
-                              variant="outline"
-                              className="text-xs"
-                            >
-                              {genre.genreName}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
+                      {Array.isArray(movie.genres) &&
+                        movie.genres.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {movie.genres.map((genre) => (
+                              <Badge
+                                key={genre.genreId}
+                                variant="outline"
+                                className="text-xs"
+                              >
+                                {genre.genreName}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
                       <p className="text-xs text-gray-600 line-clamp-2">
                         {movie.description}
                       </p>
@@ -844,6 +865,17 @@ export default function AdminMoviesPage() {
                       type="date"
                     />
                   </div>
+                  <div>
+                    <Label htmlFor="endDate">종영일</Label>
+                    <Input
+                      id="endDate"
+                      value={movieForm.endDate}
+                      onChange={(e) =>
+                        setMovieForm({ ...movieForm, endDate: e.target.value })
+                      }
+                      type="date"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -918,7 +950,7 @@ export default function AdminMoviesPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="edit-movieDesc">줄거리*</Label>
+                  <Label htmlFor="edit-movieDesc">줄거리</Label>
                   <Textarea
                     id="edit-movieDesc"
                     value={movieForm.movieDesc}

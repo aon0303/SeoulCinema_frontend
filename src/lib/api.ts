@@ -203,7 +203,8 @@ export const scheduleApi = {
   createSchedule: (scheduleData: {
     movieId: number;
     theaterId: number;
-    scheduleStartTime: string; // ISO format
+    scheduleStartTime: string;
+    scheduleEndTime: string;
   }) =>
     apiCall("/admin/schedules", {
       method: "POST",
