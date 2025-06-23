@@ -17,6 +17,7 @@ import LoginModal from "@/components/auth/login-modal";
 import SignupModal from "@/components/auth/signup-modal";
 import GuestBookingModal from "@/components/auth/guest-booking-modal";
 import GuestBookingCheckModal from "@/components/auth/guest-booking-check-modal";
+import { usePathname } from "next/navigation";
 
 export default function Header() {
   const { user, logout, checkAuthStatus } = useAuthStore();
@@ -25,6 +26,7 @@ export default function Header() {
   const [showGuestBookingModal, setShowGuestBookingModal] = useState(false);
   const [showGuestBookingCheckModal, setShowGuestBookingCheckModal] =
     useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     // 컴포넌트 마운트 시 최초 1회 실행
@@ -46,6 +48,8 @@ export default function Header() {
   const handleLogout = () => {
     logout();
   };
+
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <header className="bg-background shadow-sm border-b border-border">
