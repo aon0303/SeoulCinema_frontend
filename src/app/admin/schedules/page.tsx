@@ -38,6 +38,27 @@ import type { Movie } from "@/types/movie/Movie";
 import type { Theater } from "@/types/theater/Theater";
 import { scheduleApi } from "@/lib/api";
 
+// 타임라인 유틸 함수 추가
+function getMinutesFromTimeString(timeString: string) {
+  // timeString: 'YYYY-MM-DDTHH:mm' 또는 'HH:mm'
+  const t = timeString.includes("T") ? timeString.split("T")[1] : timeString;
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+
+// 타임라인 유틸 함수 수정: 1px = 1.2분, 30분 = 25px, 전체 6:00~24:00(1080분=900px)
+function getLeftPx(timeString: string) {
+  // 6:00 기준, 1px = 1.2분
+  const min = getMinutesFromTimeString(timeString) - 360;
+  return min / 1.2;
+}
+
+function getWidthPx(start: string, end: string) {
+  return (
+    (getMinutesFromTimeString(end) - getMinutesFromTimeString(start)) / 1.2
+  );
+}
+
 export default function AdminSchedulesPage() {
   const token = getAdminToken();
 
@@ -54,10 +75,13 @@ export default function AdminSchedulesPage() {
   const initialScheduleForm = {
     movieId: "",
     theaterId: "",
+    scheduleDate: "",
     startTime: "",
     endTime: "",
   };
   const [scheduleForm, setScheduleForm] = useState(initialScheduleForm);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [tempBar, setTempBar] = useState<{ startTime: string } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -127,15 +151,39 @@ export default function AdminSchedulesPage() {
     }
   };
 
-  const filteredSchedules = schedules.filter((schedule) => {
-    const movie = movies.find((m) => m.movieId === schedule.movieId);
-    const matchesSearch = movie?.title
-      ?.toLowerCase()
-      .includes(searchTerm.toLowerCase());
+  // 리스트/검색용 filteredSchedules (기존)
+  const filteredSchedules = schedules.filter((sch) => {
     const matchesTheater =
-      selectedTheater === "전체" || schedule.theaterName === selectedTheater;
-    return matchesSearch && matchesTheater;
+      selectedTheater === "전체" ||
+      sch.theaterId.toString() === selectedTheater;
+
+    const matchesSearch =
+      !searchTerm ||
+      movies
+        .find((m) => m.movieId === sch.movieId)
+        ?.title?.toLowerCase()
+        .includes(searchTerm.toLowerCase());
+
+    return matchesTheater && matchesSearch;
   });
+
+  // 타임라인(눈금자)용: 상영관+상영일자 기준
+  const timelineSchedules = schedules.filter(
+    (sch) =>
+      sch.theaterId.toString() === scheduleForm.theaterId &&
+      sch.scheduleDate === scheduleForm.scheduleDate
+  );
+
+  // 임시 바 겹침 체크 함수
+  function isOverlap(start: string, runningTime: number) {
+    const startMin = getMinutesFromTimeString(start);
+    const endMin = startMin + runningTime;
+    return filteredSchedules.some((sch) => {
+      const schStart = getMinutesFromTimeString(sch.scheduleStartTime);
+      const schEnd = getMinutesFromTimeString(sch.scheduleEndTime);
+      return startMin < schEnd && endMin > schStart;
+    });
+  }
 
   const handleAddSchedule = async () => {
     if (
@@ -185,10 +233,20 @@ export default function AdminSchedulesPage() {
       setIsSaving(true);
       setError(null);
 
+      console.log("✅ POST body:", {
+        movieId: Number(scheduleForm.movieId),
+        theaterId: Number(scheduleForm.theaterId),
+        scheduleDate: scheduleForm.scheduleDate,
+        scheduleStartTime: scheduleForm.startTime,
+        scheduleEndTime: scheduleForm.endTime,
+      });
+
       const body = {
         movieId: Number(scheduleForm.movieId),
         theaterId: Number(scheduleForm.theaterId),
+        scheduleDate: scheduleForm.scheduleDate,
         scheduleStartTime: scheduleForm.startTime,
+        scheduleEndTime: scheduleForm.endTime,
       };
 
       const res = await fetch(
@@ -241,6 +299,7 @@ export default function AdminSchedulesPage() {
     setScheduleForm({
       movieId: schedule.movieId.toString(),
       theaterId: schedule.theaterId.toString(),
+      scheduleDate: schedule.scheduleDate,
       startTime: schedule.scheduleStartTime,
       endTime: autoEndTime,
     });
@@ -299,6 +358,7 @@ export default function AdminSchedulesPage() {
       const body = {
         movieId: Number(scheduleForm.movieId),
         theaterId: Number(scheduleForm.theaterId),
+        scheduleDate: scheduleForm.scheduleDate,
         scheduleStartTime: scheduleForm.startTime,
         scheduleEndTime: scheduleForm.endTime || undefined,
       };
@@ -404,7 +464,7 @@ export default function AdminSchedulesPage() {
                   상영일정 등록
                 </Button>
               </DialogTrigger>
-              <DialogContent className="w-[800px]">
+              <DialogContent className="w-[1100px] max-w-none">
                 <DialogHeader>
                   <DialogTitle>새 상영일정 등록</DialogTitle>
                   <DialogDescription>
@@ -414,15 +474,18 @@ export default function AdminSchedulesPage() {
                 <div className="grid gap-4 py-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="movieId">영화*</Label>
+                      <Label htmlFor="modal-movieId">영화*</Label>
                       <Select
                         value={scheduleForm.movieId}
                         onValueChange={(value) =>
-                          setScheduleForm({ ...scheduleForm, movieId: value })
+                          setScheduleForm((prev) => ({
+                            ...prev,
+                            movieId: value,
+                          }))
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="영화를 선택하세요" />
+                          <SelectValue placeholder="영화 선택" />
                         </SelectTrigger>
                         <SelectContent>
                           {movies.map((movie) => (
@@ -435,22 +498,9 @@ export default function AdminSchedulesPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                      {scheduleForm.movieId && (
-                        <div className="text-sm text-gray-500 mt-1">
-                          개봉일:{" "}
-                          <span className="font-medium">
-                            {
-                              movies.find(
-                                (m) =>
-                                  m.movieId === Number(scheduleForm.movieId)
-                              )?.releaseDate
-                            }
-                          </span>
-                        </div>
-                      )}
                     </div>
                     <div>
-                      <Label htmlFor="theaterId">상영관*</Label>
+                      <Label htmlFor="edit-theaterId">상영관*</Label>
                       <Select
                         value={scheduleForm.theaterId}
                         onValueChange={(value) =>
@@ -458,7 +508,7 @@ export default function AdminSchedulesPage() {
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="상영관을 선택하세요" />
+                          <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {theaters.map((theater) => (
@@ -472,27 +522,166 @@ export default function AdminSchedulesPage() {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div>
+                      <Label htmlFor="modal-scheduleDate">상영일*</Label>
+                      <Input
+                        id="modal-scheduleDate"
+                        type="date"
+                        value={scheduleForm.scheduleDate}
+                        onChange={(e) => {
+                          const newDate = e.target.value;
+                          const oldStartTime = scheduleForm.startTime;
+
+                          let updatedStartTime = "";
+
+                          if (oldStartTime) {
+                            const timePart = oldStartTime.split("T")[1]; // HH:mm
+                            updatedStartTime = `${newDate}T${timePart}`;
+                          }
+
+                          setScheduleForm((prev) => ({
+                            ...prev,
+                            scheduleDate: newDate,
+                            startTime: updatedStartTime,
+                          }));
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2">
+                {/* 타임라인: 상영관만 기준 */}
+                {scheduleForm.movieId &&
+                  scheduleForm.scheduleDate &&
+                  scheduleForm.theaterId && (
+                    <div
+                      className="relative w-full max-w-[900px] h-16 border bg-gray-100 mb-4"
+                      style={{ userSelect: "none" }}
+                      onClick={(e) => {
+                        const movie = movies.find(
+                          (m) => m.movieId === Number(scheduleForm.movieId)
+                        );
+                        if (!movie || !scheduleForm.scheduleDate) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        // 1px = 1.2분, 30분 = 25px
+                        let minutes = Math.round(
+                          x * 1.2 - ((x * 1.2) % 30) + 360
+                        ); // 30분 단위로 스냅
+                        if (minutes < 360) minutes = 360;
+                        if (minutes > 1440) minutes = 1440;
+                        const hour = Math.floor(minutes / 60);
+                        const min = minutes % 60;
+                        const startTime = `${scheduleForm.scheduleDate}T${hour
+                          .toString()
+                          .padStart(2, "0")}:${min
+                          .toString()
+                          .padStart(2, "0")}`;
+                        // 클릭한 위치가 이미 차 있는 시간대인지 체크 (수정 중이면 본인 스케줄은 제외)
+                        const isOccupied = timelineSchedules.some((sch) => {
+                          if (
+                            editingSchedule &&
+                            sch.scheduleId === editingSchedule.scheduleId
+                          )
+                            return false;
+                          const schStart = getMinutesFromTimeString(
+                            sch.scheduleStartTime
+                          );
+                          const schEnd = getMinutesFromTimeString(
+                            sch.scheduleEndTime
+                          );
+                          return minutes >= schStart && minutes < schEnd;
+                        });
+                        if (isOccupied) return; // 이미 차 있으면 클릭 무시
+                        setScheduleForm({
+                          ...scheduleForm,
+                          startTime,
+                        });
+                      }}
+                    >
+                      {/* 30분 단위 눈금선 렌더링 (6:00~24:00, 36개, 25px 간격) */}
+                      {Array.from({ length: 37 }, (_, i) => {
+                        const totalMin = 360 + i * 30;
+                        const hour = Math.floor(totalMin / 60);
+                        const min = totalMin % 60;
+                        const label = min === 0 ? `${hour}:00` : `${hour}:30`;
+                        return (
+                          <div
+                            key={i}
+                            className="absolute top-0 text-[10px] text-gray-500"
+                            style={{
+                              left: `${i * 25}px`,
+                              width: 25,
+                              textAlign: "center",
+                              borderLeft:
+                                min === 0 ? "2px solid #bbb" : "1px solid #ddd",
+                              height: min === 0 ? 16 : 10,
+                            }}
+                          >
+                            {min === 0 && <span>{label}</span>}
+                          </div>
+                        );
+                      })}
+                      {/* 클릭한 위치에 세로선 표시 */}
+                      {scheduleForm.startTime && (
+                        <div
+                          className="absolute top-0 h-16 border-l-2"
+                          style={{
+                            left: `${getLeftPx(scheduleForm.startTime)}px`,
+                            borderColor: "#ef4444",
+                            zIndex: 30,
+                          }}
+                        />
+                      )}
+                      {/* 이미 차 있는 시간대 오버레이 */}
+                      {timelineSchedules.map((sch) => {
+                        const left = getLeftPx(sch.scheduleStartTime);
+                        const width = getWidthPx(
+                          sch.scheduleStartTime,
+                          sch.scheduleEndTime
+                        );
+                        return (
+                          <div
+                            key={sch.scheduleId}
+                            className="absolute top-0 h-16 bg-gray-400/40 cursor-not-allowed z-10"
+                            style={{ left: `${left}px`, width: `${width}px` }}
+                            title="이미 예약된 시간대입니다."
+                          />
+                        );
+                      })}
+                      {/* 기존 스케줄 바 */}
+                      {timelineSchedules.map((sch) => {
+                        const movie = movies.find(
+                          (m) => m.movieId === sch.movieId
+                        );
+                        return (
+                          <div
+                            key={sch.scheduleId}
+                            className="absolute top-6 h-6 rounded px-2 flex items-center text-xs font-medium bg-blue-400 z-20"
+                            style={{
+                              left: `${getLeftPx(sch.scheduleStartTime)}px`,
+                              width: `${getWidthPx(
+                                sch.scheduleStartTime,
+                                sch.scheduleEndTime
+                              )}px`,
+                            }}
+                          >
+                            {movie ? movie.title : "(영화 정보 없음)"}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="startTime">시작 시간*</Label>
                     <Input
                       id="startTime"
                       type="datetime-local"
-                      min={
-                        movies.find(
-                          (m) => m.movieId === Number(scheduleForm.movieId)
-                        )?.releaseDate
-                      }
                       value={scheduleForm.startTime}
-                      onChange={(e) =>
-                        setScheduleForm({
-                          ...scheduleForm,
-                          startTime: e.target.value,
-                        })
-                      }
+                      readOnly
+                      className="bg-gray-100 cursor-not-allowed"
                     />
                   </div>
                   <div>
@@ -552,7 +741,7 @@ export default function AdminSchedulesPage() {
                     {theaters.map((theater) => (
                       <SelectItem
                         key={theater.theaterId}
-                        value={theater.theaterName}
+                        value={theater.theaterId.toString()}
                       >
                         {theater.theaterName}
                       </SelectItem>
@@ -643,7 +832,7 @@ export default function AdminSchedulesPage() {
             open={!!editingSchedule}
             onOpenChange={(open) => !open && setEditingSchedule(null)}
           >
-            <DialogContent className="w-[800px] max-w-none px-10 py-8">
+            <DialogContent className="w-[1100px] max-w-none px-10 py-8">
               <DialogHeader>
                 <DialogTitle>상영일정 수정</DialogTitle>
                 <DialogDescription>
@@ -674,6 +863,18 @@ export default function AdminSchedulesPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    {scheduleForm.movieId && (
+                      <div className="text-sm text-gray-500 mt-1">
+                        개봉일:{" "}
+                        <span className="font-medium">
+                          {
+                            movies.find(
+                              (m) => m.movieId === Number(scheduleForm.movieId)
+                            )?.releaseDate
+                          }
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <Label htmlFor="edit-theaterId">상영관*</Label>
@@ -698,7 +899,154 @@ export default function AdminSchedulesPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                  <div>
+                    <Label htmlFor="modal-scheduleDate">상영일*</Label>
+                    <Input
+                      id="modal-scheduleDate"
+                      type="date"
+                      value={scheduleForm.scheduleDate}
+                      onChange={(e) => {
+                        const newDate = e.target.value;
+                        const oldStartTime = scheduleForm.startTime;
+
+                        let updatedStartTime = "";
+
+                        if (oldStartTime) {
+                          const timePart = oldStartTime.split("T")[1]; // HH:mm
+                          updatedStartTime = `${newDate}T${timePart}`;
+                        }
+
+                        setScheduleForm((prev) => ({
+                          ...prev,
+                          scheduleDate: newDate,
+                          startTime: updatedStartTime,
+                        }));
+                      }}
+                    />
+                  </div>
                 </div>
+                {/* === 시간 눈금자 바 삽입 === */}
+                {scheduleForm.movieId &&
+                  scheduleForm.theaterId &&
+                  scheduleForm.scheduleDate && (
+                    <div
+                      className="relative w-full max-w-[900px] h-16 border bg-gray-100 mb-4"
+                      style={{ userSelect: "none" }}
+                      onClick={(e) => {
+                        const movie = movies.find(
+                          (m) => m.movieId === Number(scheduleForm.movieId)
+                        );
+                        if (!movie || !scheduleForm.scheduleDate) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = e.clientX - rect.left;
+                        // 1px = 1.2분, 30분 = 25px
+                        let minutes = Math.round(
+                          x * 1.2 - ((x * 1.2) % 30) + 360
+                        ); // 30분 단위로 스냅
+                        if (minutes < 360) minutes = 360;
+                        if (minutes > 1440) minutes = 1440;
+                        const hour = Math.floor(minutes / 60);
+                        const min = minutes % 60;
+                        const startTime = `${scheduleForm.scheduleDate}T${hour
+                          .toString()
+                          .padStart(2, "0")}:${min
+                          .toString()
+                          .padStart(2, "0")}`;
+                        // 클릭한 위치가 이미 차 있는 시간대인지 체크 (수정 중이면 본인 스케줄은 제외)
+                        const isOccupied = timelineSchedules.some((sch) => {
+                          if (
+                            editingSchedule &&
+                            sch.scheduleId === editingSchedule.scheduleId
+                          )
+                            return false;
+                          const schStart = getMinutesFromTimeString(
+                            sch.scheduleStartTime
+                          );
+                          const schEnd = getMinutesFromTimeString(
+                            sch.scheduleEndTime
+                          );
+                          return minutes >= schStart && minutes < schEnd;
+                        });
+                        if (isOccupied) return; // 이미 차 있으면 클릭 무시
+                        setScheduleForm({
+                          ...scheduleForm,
+                          startTime,
+                        });
+                      }}
+                    >
+                      {/* 30분 단위 눈금선 렌더링 (6:00~24:00, 36개, 25px 간격) */}
+                      {Array.from({ length: 37 }, (_, i) => {
+                        const totalMin = 360 + i * 30;
+                        const hour = Math.floor(totalMin / 60);
+                        const min = totalMin % 60;
+                        const label = min === 0 ? `${hour}:00` : `${hour}:30`;
+                        return (
+                          <div
+                            key={i}
+                            className="absolute top-0 text-[10px] text-gray-500"
+                            style={{
+                              left: `${i * 25}px`,
+                              width: 25,
+                              textAlign: "center",
+                              borderLeft:
+                                min === 0 ? "2px solid #bbb" : "1px solid #ddd",
+                              height: min === 0 ? 16 : 10,
+                            }}
+                          >
+                            {min === 0 && <span>{label}</span>}
+                          </div>
+                        );
+                      })}
+                      {/* 클릭한 위치에 세로선 표시 */}
+                      {scheduleForm.startTime && (
+                        <div
+                          className="absolute top-0 h-16 border-l-2"
+                          style={{
+                            left: `${getLeftPx(scheduleForm.startTime)}px`,
+                            borderColor: "#ef4444",
+                            zIndex: 30,
+                          }}
+                        />
+                      )}
+                      {/* 이미 차 있는 시간대 오버레이 */}
+                      {timelineSchedules.map((sch) => {
+                        const left = getLeftPx(sch.scheduleStartTime);
+                        const width = getWidthPx(
+                          sch.scheduleStartTime,
+                          sch.scheduleEndTime
+                        );
+                        return (
+                          <div
+                            key={sch.scheduleId}
+                            className="absolute top-0 h-16 bg-gray-400/40 cursor-not-allowed z-10"
+                            style={{ left: `${left}px`, width: `${width}px` }}
+                            title="이미 예약된 시간대입니다."
+                          />
+                        );
+                      })}
+                      {/* 기존 스케줄 바 */}
+                      {timelineSchedules.map((sch) => {
+                        const movie = movies.find(
+                          (m) => m.movieId === sch.movieId
+                        );
+                        return (
+                          <div
+                            key={sch.scheduleId}
+                            className="absolute top-6 h-6 rounded px-2 flex items-center text-xs font-medium bg-blue-400 z-20"
+                            style={{
+                              left: `${getLeftPx(sch.scheduleStartTime)}px`,
+                              width: `${getWidthPx(
+                                sch.scheduleStartTime,
+                                sch.scheduleEndTime
+                              )}px`,
+                            }}
+                          >
+                            {movie ? movie.title : "(영화 정보 없음)"}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -707,18 +1055,14 @@ export default function AdminSchedulesPage() {
                       id="edit-startTime"
                       type="datetime-local"
                       value={scheduleForm.startTime}
-                      onChange={(e) =>
-                        setScheduleForm({
-                          ...scheduleForm,
-                          startTime: e.target.value,
-                        })
-                      }
+                      readOnly
+                      className="bg-gray-100 cursor-not-allowed"
                     />
                   </div>
                   <div>
                     <Label htmlFor="edit-endTime">종료 시간*</Label>
                     <Input
-                      id="endTime"
+                      id="edit-endTime"
                       type="datetime-local"
                       value={scheduleForm.endTime}
                       readOnly
