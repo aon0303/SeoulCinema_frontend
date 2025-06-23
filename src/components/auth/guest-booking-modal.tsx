@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { X } from "lucide-react";
 import { guestSignup } from "@/lib/api/auth";
 import { GuestSignupRequest } from "@/types/member/auth";
+import { useAuthStore } from "@/stores/authStore";
 
 interface GuestBookingModalProps {
   onClose: () => void;
@@ -38,6 +39,8 @@ export default function GuestBookingModal({
   const [authCode, setAuthCode] = useState("");
   const [isAuthSent, setIsAuthSent] = useState(false);
   const [isAuthVerified, setIsAuthVerified] = useState(false);
+
+  const { guestLogin, error, clearError } = useAuthStore();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -134,6 +137,11 @@ export default function GuestBookingModal({
 
       const response = await guestSignup(guestData);
 
+      const result = await guestLogin({
+        phone: guestData.phone,
+        password: guestData.customerPw
+      });
+
       // 여기서 onGuestBooking 호출!
       onGuestBooking(guestData);
     } catch (error) {
@@ -197,6 +205,29 @@ export default function GuestBookingModal({
             STEP 2 개인정보 입력
           </h3>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* 이름 */}
+            <div>
+              <Label htmlFor="customerName">이름 *</Label>
+              <Input
+                id="customerName"
+                type="text"
+                value={formData.customerName}
+                onChange={(e) =>
+                  handleInputChange(
+                    "customerName",
+                    e.target.value
+                  )
+                }
+                placeholder="홍길동"
+                disabled={isLoading}
+              />
+              {errors.customerName && (
+                <div className="text-red-500 text-sm mt-1">
+                  {errors.customerName}
+                </div>
+              )}
+            </div>
+            
             {/* 법정생년월일 */}
             <div>
               <Label htmlFor="birthDate">법정생년월일(8자리) *</Label>
