@@ -237,7 +237,7 @@ export default function PaymentPage({
         'ticketIds': ticketId, 
         'cardId' : 0,
         'usePoint' : usePoints,
-        'discountAmout': couponDiscount,
+        'discountAmount': couponDiscount,
       })
     });
 
