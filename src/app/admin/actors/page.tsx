@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import AdminHeader from "@/components/layout/admin-header"
-import AdminAuthGuard from "@/components/layout/admin-auth-guard"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
+import { useState, useEffect } from "react";
+import AdminHeader from "@/components/layout/admin-header";
+import AdminAuthGuard from "@/components/layout/admin-auth-guard";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -15,144 +15,148 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Plus, Edit, Trash2, Search, User, Star, Loader2, Calendar } from "lucide-react"
-import { actorApi } from "@/lib/api"
-
-interface Actor {
-  actorId: number;
-  actorName: string;
-  birthDate?: string;
-}
+} from "@/components/ui/dialog";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Search,
+  User,
+  Star,
+  Loader2,
+  Calendar,
+} from "lucide-react";
+import { actorApi } from "@/lib/api";
+import type { Actor } from "@/types/movie/Actor";
 
 export default function AdminActorsPage() {
-  const [actors, setActors] = useState<Actor[]>([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
-  const [editingActor, setEditingActor] = useState<Actor | null>(null)
-  const [viewingActor, setViewingActor] = useState<Actor | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actors, setActors] = useState<Actor[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingActor, setEditingActor] = useState<Actor | null>(null);
+  const [viewingActor, setViewingActor] = useState<Actor | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [actorForm, setActorForm] = useState({
     actorName: "",
     birthDate: "",
-  })
+  });
 
   const handleLogout = () => {
-    localStorage.removeItem('admin_token')
-    window.location.href = '/admin/login'
-  }
+    localStorage.removeItem("admin_token");
+    window.location.href = "/admin/login";
+  };
 
   useEffect(() => {
-    loadActors()
-  }, [])
+    loadActors();
+  }, []);
 
   const loadActors = async () => {
     try {
-      setIsLoading(true)
-      setError(null)
-      const data = await actorApi.getAllActors()
-      setActors(data || [])
+      setIsLoading(true);
+      setError(null);
+      const data = await actorApi.getAllActors();
+      setActors(data || []);
     } catch (err) {
-      setError('배우 목록을 불러오는 중 오류가 발생했습니다.')
-      console.error('Load actors error:', err)
+      setError("배우 목록을 불러오는 중 오류가 발생했습니다.");
+      console.error("Load actors error:", err);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const filteredActors = actors.filter((actor) =>
     actor.actorName.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  );
 
   const handleAddActor = async () => {
     try {
-      setIsSaving(true)
-      setError(null)
-      
+      setIsSaving(true);
+      setError(null);
+
       await actorApi.createActor({
         actorName: actorForm.actorName,
         birthDate: actorForm.birthDate ? actorForm.birthDate : null,
-      })
-      await loadActors()
-      
+      });
+      await loadActors();
+
       setActorForm({
         actorName: "",
         birthDate: "",
-      })
-      setIsAddDialogOpen(false)
-      alert('배우가 등록되었습니다.')
+      });
+      setIsAddDialogOpen(false);
+      alert("배우가 등록되었습니다.");
     } catch (err) {
-      setError('배우 등록 중 오류가 발생했습니다.')
-      console.error('Create actor error:', err)
+      setError("배우 등록 중 오류가 발생했습니다.");
+      console.error("Create actor error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleEditActor = (actor: Actor) => {
-    setEditingActor(actor)
+    setEditingActor(actor);
     setActorForm({
       actorName: actor.actorName,
       birthDate: actor.birthDate || "",
-    })
-  }
+    });
+  };
 
   const handleUpdateActor = async () => {
-    if (!editingActor) return
-    
+    if (!editingActor) return;
+
     try {
-      setIsSaving(true)
-      setError(null)
-      
+      setIsSaving(true);
+      setError(null);
+
       await actorApi.updateActor(editingActor.actorId, {
         actorName: actorForm.actorName,
         birthDate: actorForm.birthDate ? actorForm.birthDate : null,
-      })
-      await loadActors()
-      
-      setEditingActor(null)
+      });
+      await loadActors();
+
+      setEditingActor(null);
       setActorForm({
         actorName: "",
         birthDate: "",
-      })
-      alert('배우 정보가 수정되었습니다.')
+      });
+      alert("배우 정보가 수정되었습니다.");
     } catch (err) {
-      setError('배우 수정 중 오류가 발생했습니다.')
-      console.error('Update actor error:', err)
+      setError("배우 수정 중 오류가 발생했습니다.");
+      console.error("Update actor error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleDeleteActor = async (actorId: number) => {
-    if (!confirm('정말로 이 배우를 삭제하시겠습니까?')) return
-    
+    if (!confirm("정말로 이 배우를 삭제하시겠습니까?")) return;
+
     try {
-      setError(null)
-      await actorApi.deleteActor(actorId)
-      await loadActors()
-      alert('배우가 삭제되었습니다.')
+      setError(null);
+      await actorApi.deleteActor(actorId);
+      await loadActors();
+      alert("배우가 삭제되었습니다.");
     } catch (err) {
-      setError('배우 삭제 중 오류가 발생했습니다.')
-      console.error('Delete actor error:', err)
+      setError("배우 삭제 중 오류가 발생했습니다.");
+      console.error("Delete actor error:", err);
     }
-  }
+  };
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) return '정보 없음'
+    if (!dateString) return "정보 없음";
     try {
-      return new Date(dateString).toLocaleDateString()
+      return new Date(dateString).toLocaleDateString();
     } catch (e) {
-      return '날짜 형식 오류'
+      return "날짜 형식 오류";
     }
-  }
+  };
 
   const handleViewActor = (actor: Actor) => {
-    setViewingActor(actor)
-  }
+    setViewingActor(actor);
+  };
 
   return (
     <AdminAuthGuard>
@@ -163,7 +167,9 @@ export default function AdminActorsPage() {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h1 className="text-3xl font-bold mb-2">배우 관리</h1>
-              <p className="text-gray-600">배우 등록, 수정, 삭제를 관리합니다</p>
+              <p className="text-gray-600">
+                배우 등록, 수정, 삭제를 관리합니다
+              </p>
             </div>
 
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -193,7 +199,12 @@ export default function AdminActorsPage() {
                     <Input
                       id="actorName"
                       value={actorForm.actorName}
-                      onChange={(e) => setActorForm({ ...actorForm, actorName: e.target.value })}
+                      onChange={(e) =>
+                        setActorForm({
+                          ...actorForm,
+                          actorName: e.target.value,
+                        })
+                      }
                       placeholder="배우 이름을 입력하세요"
                     />
                   </div>
@@ -204,7 +215,12 @@ export default function AdminActorsPage() {
                       id="birthDate"
                       type="date"
                       value={actorForm.birthDate}
-                      onChange={(e) => setActorForm({ ...actorForm, birthDate: e.target.value })}
+                      onChange={(e) =>
+                        setActorForm({
+                          ...actorForm,
+                          birthDate: e.target.value,
+                        })
+                      }
                       placeholder="YYYY-MM-DD"
                     />
                   </div>
@@ -214,15 +230,17 @@ export default function AdminActorsPage() {
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setActorForm({ actorName: "", birthDate: "" })
-                      setIsAddDialogOpen(false)
+                      setActorForm({ actorName: "", birthDate: "" });
+                      setIsAddDialogOpen(false);
                     }}
                     disabled={isSaving}
                   >
                     취소
                   </Button>
                   <Button onClick={handleAddActor} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {isSaving && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     등록
                   </Button>
                 </div>
@@ -246,7 +264,7 @@ export default function AdminActorsPage() {
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-red-700">{error}</p>
-              <button 
+              <button
                 onClick={loadActors}
                 className="mt-2 text-red-600 underline hover:text-red-700"
               >
@@ -268,12 +286,17 @@ export default function AdminActorsPage() {
                   <CardContent className="p-6">
                     <div className="space-y-3">
                       <h3 className="text-xl font-bold">{actor.actorName}</h3>
-                      
+
                       <div className="flex items-center text-gray-600 text-sm">
                         <Calendar className="w-4 h-4 mr-1" />
-                        <span>생년월일: {actor.birthDate ? formatDate(actor.birthDate) : '정보 없음'}</span>
+                        <span>
+                          생년월일:{" "}
+                          {actor.birthDate
+                            ? formatDate(actor.birthDate)
+                            : "정보 없음"}
+                        </span>
                       </div>
-                      
+
                       <div className="flex space-x-2 pt-2">
                         <Button
                           size="sm"
@@ -310,8 +333,8 @@ export default function AdminActorsPage() {
           {!isLoading && filteredActors.length === 0 && (
             <div className="text-center py-12">
               <p className="text-gray-500 text-lg">
-                {searchTerm 
-                  ? "검색 조건에 맞는 배우가 없습니다." 
+                {searchTerm
+                  ? "검색 조건에 맞는 배우가 없습니다."
                   : "등록된 배우가 없습니다."}
               </p>
             </div>
@@ -319,23 +342,28 @@ export default function AdminActorsPage() {
 
           {/* 배우 상세 모달 */}
           {viewingActor && (
-            <Dialog open={!!viewingActor} onOpenChange={() => setViewingActor(null)}>
+            <Dialog
+              open={!!viewingActor}
+              onOpenChange={() => setViewingActor(null)}
+            >
               <DialogContent className="max-w-lg">
                 <DialogHeader>
                   <DialogTitle>{viewingActor.actorName}</DialogTitle>
-                  <DialogDescription>
-                    배우 상세 정보
-                  </DialogDescription>
+                  <DialogDescription>배우 상세 정보</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 mt-4">
                   <div className="p-4 bg-gray-50 rounded-lg">
-                    <h4 className="font-semibold text-sm text-gray-500 mb-3">기본 정보</h4>
+                    <h4 className="font-semibold text-sm text-gray-500 mb-3">
+                      기본 정보
+                    </h4>
                     <div className="space-y-2">
                       <div className="flex items-center">
                         <Calendar className="w-4 h-4 mr-2 text-gray-500" />
                         <span className="font-medium">생년월일:</span>
-                        <span className="ml-2">{formatDate(viewingActor.birthDate)}</span>
+                        <span className="ml-2">
+                          {formatDate(viewingActor.birthDate)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -355,7 +383,10 @@ export default function AdminActorsPage() {
 
           {/* 배우 수정 모달 */}
           {editingActor && (
-            <Dialog open={!!editingActor} onOpenChange={(open) => !open && setEditingActor(null)}>
+            <Dialog
+              open={!!editingActor}
+              onOpenChange={(open) => !open && setEditingActor(null)}
+            >
               <DialogContent className="max-w-lg">
                 <DialogHeader>
                   <DialogTitle>배우 정보 수정</DialogTitle>
@@ -376,7 +407,12 @@ export default function AdminActorsPage() {
                     <Input
                       id="edit-actorName"
                       value={actorForm.actorName}
-                      onChange={(e) => setActorForm({ ...actorForm, actorName: e.target.value })}
+                      onChange={(e) =>
+                        setActorForm({
+                          ...actorForm,
+                          actorName: e.target.value,
+                        })
+                      }
                     />
                   </div>
 
@@ -386,7 +422,12 @@ export default function AdminActorsPage() {
                       id="edit-birthDate"
                       type="date"
                       value={actorForm.birthDate}
-                      onChange={(e) => setActorForm({ ...actorForm, birthDate: e.target.value })}
+                      onChange={(e) =>
+                        setActorForm({
+                          ...actorForm,
+                          birthDate: e.target.value,
+                        })
+                      }
                     />
                   </div>
                 </div>
@@ -400,7 +441,9 @@ export default function AdminActorsPage() {
                     취소
                   </Button>
                   <Button onClick={handleUpdateActor} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {isSaving && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     수정
                   </Button>
                 </div>
@@ -410,5 +453,5 @@ export default function AdminActorsPage() {
         </main>
       </div>
     </AdminAuthGuard>
-  )
+  );
 }

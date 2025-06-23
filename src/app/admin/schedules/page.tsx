@@ -36,9 +36,11 @@ import {
 import type { Schedule } from "@/types/theater/Schedule";
 import type { Movie } from "@/types/movie/Movie";
 import type { Theater } from "@/types/theater/Theater";
+import { scheduleApi } from "@/lib/api";
 
 export default function AdminSchedulesPage() {
   const token = getAdminToken();
+
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [movies, setMovies] = useState<Movie[]>([]);
   const [theaters, setTheaters] = useState<Theater[]>([]);
@@ -57,7 +59,6 @@ export default function AdminSchedulesPage() {
     adultPrice: "",
     youthPrice: "",
     childPrice: "",
-    scheduleSequence: "",
   };
   const [scheduleForm, setScheduleForm] = useState(initialScheduleForm);
 
@@ -118,10 +119,29 @@ export default function AdminSchedulesPage() {
     if (
       !scheduleForm.movieId ||
       !scheduleForm.theaterId ||
-      !scheduleForm.startTime ||
-      !scheduleForm.scheduleSequence
+      !scheduleForm.startTime
     ) {
       alert("모든 필수 항목을 입력해주세요.");
+      return;
+    }
+
+    // 1. 선택한 영화 정보 찾기
+    const selectedMovie = movies.find(
+      (m) => m.movieId === Number(scheduleForm.movieId)
+    );
+    if (!selectedMovie) {
+      alert("영화를 선택해주세요.");
+      return;
+    }
+
+    // 2. 날짜 비교 (releaseDate: "YYYY-MM-DD", startTime: "YYYY-MM-DDTHH:mm")
+    const releaseDate = new Date(selectedMovie.releaseDate);
+    const scheduleDate = new Date(scheduleForm.startTime);
+
+    if (scheduleDate.getTime() < releaseDate.getTime()) {
+      alert(
+        `선택한 상영일정은 개봉일(${selectedMovie.releaseDate}) 이후여야 합니다.`
+      );
       return;
     }
 
@@ -132,19 +152,12 @@ export default function AdminSchedulesPage() {
       const body = {
         movieId: Number(scheduleForm.movieId),
         theaterId: Number(scheduleForm.theaterId),
-        scheduleDate: scheduleForm.startTime.split("T")[0],
-        scheduleSequence: Number(scheduleForm.scheduleSequence),
         scheduleStartTime: scheduleForm.startTime,
       };
       console.log(body);
-      await fetch("/admin/schedules/advanced", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
+
+      await scheduleApi.createSchedule(body);
+
       await loadData();
       setScheduleForm(initialScheduleForm);
       setIsAddDialogOpen(false);
@@ -167,17 +180,66 @@ export default function AdminSchedulesPage() {
       adultPrice: "",
       youthPrice: "",
       childPrice: "",
-      scheduleSequence: "",
     });
   };
 
   const handleUpdateSchedule = async () => {
     if (!editingSchedule) return;
 
+    if (
+      !scheduleForm.movieId ||
+      !scheduleForm.theaterId ||
+      !scheduleForm.startTime
+    ) {
+      alert("모든 필수 항목을 입력해주세요.");
+      return;
+    }
+
+    // 1. 선택한 영화 정보 찾기
+    const selectedMovie = movies.find(
+      (m) => m.movieId === Number(scheduleForm.movieId)
+    );
+    if (!selectedMovie) {
+      alert("영화를 선택해주세요.");
+      return;
+    }
+
+    // 2. 날짜 비교 (releaseDate: "YYYY-MM-DD", startTime: "YYYY-MM-DDTHH:mm")
+    const releaseDate = new Date(selectedMovie.releaseDate);
+    const scheduleDate = new Date(scheduleForm.startTime);
+
+    if (scheduleDate < releaseDate) {
+      alert("상영일정은 영화 개봉일 이후로만 등록할 수 있습니다.");
+      return;
+    }
+
     try {
       setIsSaving(true);
       setError(null);
-      // 실제 update API 필요시 여기에 추가
+
+      // 수정 API용 바디 생성
+      const body = {
+        movieId: Number(scheduleForm.movieId),
+        theaterId: Number(scheduleForm.theaterId),
+        scheduleStartTime: scheduleForm.startTime,
+      };
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/schedules/${editingSchedule.scheduleId}`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`수정 실패: ${response.status}`);
+      }
+
       await loadData();
       setEditingSchedule(null);
       setScheduleForm(initialScheduleForm);
@@ -195,7 +257,21 @@ export default function AdminSchedulesPage() {
 
     try {
       setError(null);
-      // 실제 삭제 API 필요시 여기에 추가
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/admin/schedules/${scheduleId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`삭제 실패: ${response.status}`);
+      }
+
       await loadData();
       alert("상영일정이 삭제되었습니다.");
     } catch (err) {
@@ -224,7 +300,7 @@ export default function AdminSchedulesPage() {
                   상영일정 등록
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="w-[800px]">
                 <DialogHeader>
                   <DialogTitle>새 상영일정 등록</DialogTitle>
                   <DialogDescription>
@@ -255,6 +331,19 @@ export default function AdminSchedulesPage() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {scheduleForm.movieId && (
+                        <div className="text-sm text-gray-500 mt-1">
+                          개봉일:{" "}
+                          <span className="font-medium">
+                            {
+                              movies.find(
+                                (m) =>
+                                  m.movieId === Number(scheduleForm.movieId)
+                              )?.releaseDate
+                            }
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div>
                       <Label htmlFor="theaterId">상영관*</Label>
@@ -281,12 +370,17 @@ export default function AdminSchedulesPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-2">
                     <div>
                       <Label htmlFor="startTime">시작 시간*</Label>
                       <Input
                         id="startTime"
                         type="datetime-local"
+                        min={
+                          movies.find(
+                            (m) => m.movieId === Number(scheduleForm.movieId)
+                          )?.releaseDate
+                        }
                         value={scheduleForm.startTime}
                         onChange={(e) =>
                           setScheduleForm({
@@ -325,6 +419,7 @@ export default function AdminSchedulesPage() {
                             adultPrice: e.target.value,
                           })
                         }
+                        className="pr-1"
                         placeholder="14000"
                       />
                     </div>
@@ -358,22 +453,6 @@ export default function AdminSchedulesPage() {
                         placeholder="8000"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="scheduleSequence">상영 순번*</Label>
-                    <Input
-                      id="scheduleSequence"
-                      type="number"
-                      value={scheduleForm.scheduleSequence}
-                      onChange={(e) =>
-                        setScheduleForm({
-                          ...scheduleForm,
-                          scheduleSequence: e.target.value,
-                        })
-                      }
-                      placeholder="예: 1"
-                    />
                   </div>
                 </div>
                 <div className="flex justify-end space-x-2">
@@ -508,158 +587,159 @@ export default function AdminSchedulesPage() {
           )}
 
           {/* 상영일정 수정 다이얼로그 */}
-          {editingSchedule && (
-            <Dialog>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>상영일정 수정</DialogTitle>
-                  <DialogDescription>
-                    상영일정 정보를 수정해주세요
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="edit-movieId">영화*</Label>
-                      <Select
-                        value={scheduleForm.movieId}
-                        onValueChange={(value) =>
-                          setScheduleForm({ ...scheduleForm, movieId: value })
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {movies.map((movie) => (
-                            <SelectItem
-                              key={movie.movieId}
-                              value={movie.movieId.toString()}
-                            >
-                              {movie.title}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-theaterId">상영관*</Label>
-                      <Select
-                        value={scheduleForm.theaterId}
-                        onValueChange={(value) =>
-                          setScheduleForm({ ...scheduleForm, theaterId: value })
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {theaters.map((theater) => (
-                            <SelectItem
-                              key={theater.theaterId}
-                              value={theater.theaterId.toString()}
-                            >
-                              {theater.theaterName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+          <Dialog
+            open={!!editingSchedule}
+            onOpenChange={(open) => !open && setEditingSchedule(null)}
+          >
+            <DialogContent className="w-[800px] max-w-none px-10 py-8">
+              <DialogHeader>
+                <DialogTitle>상영일정 수정</DialogTitle>
+                <DialogDescription>
+                  상영일정 정보를 수정해주세요
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="edit-movieId">영화*</Label>
+                    <Select
+                      value={scheduleForm.movieId}
+                      onValueChange={(value) =>
+                        setScheduleForm({ ...scheduleForm, movieId: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {movies.map((movie) => (
+                          <SelectItem
+                            key={movie.movieId}
+                            value={movie.movieId.toString()}
+                          >
+                            {movie.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="edit-startTime">시작 시간*</Label>
-                      <Input
-                        id="edit-startTime"
-                        type="datetime-local"
-                        value={scheduleForm.startTime}
-                        onChange={(e) =>
-                          setScheduleForm({
-                            ...scheduleForm,
-                            startTime: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-endTime">종료 시간*</Label>
-                      <Input
-                        id="edit-endTime"
-                        type="datetime-local"
-                        value={scheduleForm.endTime}
-                        onChange={(e) =>
-                          setScheduleForm({
-                            ...scheduleForm,
-                            endTime: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <Label htmlFor="edit-adultPrice">성인 가격*</Label>
-                      <Input
-                        id="edit-adultPrice"
-                        type="number"
-                        value={scheduleForm.adultPrice}
-                        onChange={(e) =>
-                          setScheduleForm({
-                            ...scheduleForm,
-                            adultPrice: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-youthPrice">청소년 가격*</Label>
-                      <Input
-                        id="edit-youthPrice"
-                        type="number"
-                        value={scheduleForm.youthPrice}
-                        onChange={(e) =>
-                          setScheduleForm({
-                            ...scheduleForm,
-                            youthPrice: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="edit-childPrice">어린이 가격*</Label>
-                      <Input
-                        id="edit-childPrice"
-                        type="number"
-                        value={scheduleForm.childPrice}
-                        onChange={(e) =>
-                          setScheduleForm({
-                            ...scheduleForm,
-                            childPrice: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
+                  <div>
+                    <Label htmlFor="edit-theaterId">상영관*</Label>
+                    <Select
+                      value={scheduleForm.theaterId}
+                      onValueChange={(value) =>
+                        setScheduleForm({ ...scheduleForm, theaterId: value })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {theaters.map((theater) => (
+                          <SelectItem
+                            key={theater.theaterId}
+                            value={theater.theaterId.toString()}
+                          >
+                            {theater.theaterName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-                <div className="flex justify-end space-x-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditingSchedule(null)}
-                  >
-                    취소
-                  </Button>
-                  <Button onClick={handleUpdateSchedule} disabled={isSaving}>
-                    {isSaving && (
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    )}
-                    수정
-                  </Button>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="edit-startTime">시작 시간*</Label>
+                    <Input
+                      id="edit-startTime"
+                      type="datetime-local"
+                      value={scheduleForm.startTime}
+                      onChange={(e) =>
+                        setScheduleForm({
+                          ...scheduleForm,
+                          startTime: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-endTime">종료 시간*</Label>
+                    <Input
+                      id="edit-endTime"
+                      type="datetime-local"
+                      value={scheduleForm.endTime}
+                      onChange={(e) =>
+                        setScheduleForm({
+                          ...scheduleForm,
+                          endTime: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
                 </div>
-              </DialogContent>
-            </Dialog>
-          )}
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="edit-adultPrice">성인 가격*</Label>
+                    <Input
+                      id="edit-adultPrice"
+                      type="number"
+                      value={scheduleForm.adultPrice}
+                      onChange={(e) =>
+                        setScheduleForm({
+                          ...scheduleForm,
+                          adultPrice: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-youthPrice">청소년 가격*</Label>
+                    <Input
+                      id="edit-youthPrice"
+                      type="number"
+                      value={scheduleForm.youthPrice}
+                      onChange={(e) =>
+                        setScheduleForm({
+                          ...scheduleForm,
+                          youthPrice: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="edit-childPrice">어린이 가격*</Label>
+                    <Input
+                      id="edit-childPrice"
+                      type="number"
+                      value={scheduleForm.childPrice}
+                      onChange={(e) =>
+                        setScheduleForm({
+                          ...scheduleForm,
+                          childPrice: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end space-x-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setEditingSchedule(null)}
+                >
+                  취소
+                </Button>
+                <Button onClick={handleUpdateSchedule} disabled={isSaving}>
+                  {isSaving && (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  )}
+                  수정
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </main>
       </div>
     </AdminAuthGuard>

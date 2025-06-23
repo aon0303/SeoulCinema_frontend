@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import AdminHeader from "@/components/layout/admin-header"
-import AdminAuthGuard from "@/components/layout/admin-auth-guard"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { useState, useEffect } from "react";
+import AdminHeader from "@/components/layout/admin-header";
+import AdminAuthGuard from "@/components/layout/admin-auth-guard";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -14,9 +14,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Plus, Edit, Trash2, Search, Loader2 } from "lucide-react"
-import { genreApi } from "@/lib/api"
+} from "@/components/ui/dialog";
+import { Plus, Edit, Trash2, Search, Loader2 } from "lucide-react";
+import { genreApi } from "@/lib/api";
 
 interface Genre {
   genreId: number;
@@ -24,96 +24,98 @@ interface Genre {
 }
 
 export default function AdminGenresPage() {
-  const [genres, setGenres] = useState<Genre[]>([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [editingGenre, setEditingGenre] = useState<Genre | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [genres, setGenres] = useState<Genre[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [editingGenre, setEditingGenre] = useState<Genre | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [genreForm, setGenreForm] = useState({
     genreName: "",
-  })
+  });
 
   useEffect(() => {
-    loadGenres()
-  }, [])
+    loadGenres();
+  }, []);
 
   const loadGenres = async () => {
     try {
-      setIsLoading(true)
-      setError(null)
-      const data = await genreApi.getAllGenres()
-      setGenres(data || [])
+      setIsLoading(true);
+      setError(null);
+      const data = await genreApi.getAllGenres();
+      setGenres(data || []);
     } catch (err) {
-      setError('장르 목록을 불러오는 중 오류가 발생했습니다.')
-      console.error('Load genres error:', err)
+      setError("장르 목록을 불러오는 중 오류가 발생했습니다.");
+      console.error("Load genres error:", err);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const filteredGenres = genres.filter((genre) =>
     genre.genreName.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  );
 
   const handleAddGenre = async () => {
     try {
-      setIsSaving(true)
-      setError(null)
-      
-      await genreApi.createGenre(genreForm)
-      await loadGenres()
-      
-      setGenreForm({ genreName: "" })
-      alert('장르가 등록되었습니다.')
+      setIsSaving(true);
+      setError(null);
+
+      await genreApi.createGenre(genreForm);
+      await loadGenres();
+
+      setGenreForm({ genreName: "" });
+      setIsAddDialogOpen(false);
+      alert("장르가 등록되었습니다.");
     } catch (err) {
-      setError('장르 등록 중 오류가 발생했습니다.')
-      console.error('Create genre error:', err)
+      setError("장르 등록 중 오류가 발생했습니다.");
+      console.error("Create genre error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleEditGenre = (genre: Genre) => {
-    setEditingGenre(genre)
-    setGenreForm({ genreName: genre.genreName })
-  }
+    setEditingGenre(genre);
+    setGenreForm({ genreName: genre.genreName });
+  };
 
   const handleUpdateGenre = async () => {
-    if (!editingGenre) return
-    
+    if (!editingGenre) return;
+
     try {
-      setIsSaving(true)
-      setError(null)
-      
-      await genreApi.updateGenre(editingGenre.genreId, genreForm)
-      await loadGenres()
-      
-      setEditingGenre(null)
-      setGenreForm({ genreName: "" })
-      alert('장르 정보가 수정되었습니다.')
+      setIsSaving(true);
+      setError(null);
+
+      await genreApi.updateGenre(editingGenre.genreId, genreForm);
+      await loadGenres();
+
+      setEditingGenre(null);
+      setGenreForm({ genreName: "" });
+      alert("장르 정보가 수정되었습니다.");
     } catch (err) {
-      setError('장르 수정 중 오류가 발생했습니다.')
-      console.error('Update genre error:', err)
+      setError("장르 수정 중 오류가 발생했습니다.");
+      console.error("Update genre error:", err);
     } finally {
-      setIsSaving(false)
+      setIsSaving(false);
     }
-  }
+  };
 
   const handleDeleteGenre = async (genreId: number) => {
-    if (!confirm('정말로 이 장르를 삭제하시겠습니까?')) return
-    
+    if (!confirm("정말로 이 장르를 삭제하시겠습니까?")) return;
+
     try {
-      setError(null)
-      await genreApi.deleteGenre(genreId)
-      await loadGenres()
-      alert('장르가 삭제되었습니다.')
+      setError(null);
+      await genreApi.deleteGenre(genreId);
+      await loadGenres();
+      alert("장르가 삭제되었습니다.");
     } catch (err) {
-      setError('장르 삭제 중 오류가 발생했습니다.')
-      console.error('Delete genre error:', err)
+      setError("장르 삭제 중 오류가 발생했습니다.");
+      console.error("Delete genre error:", err);
     }
-  }
+  };
 
   return (
     <AdminAuthGuard>
@@ -127,7 +129,7 @@ export default function AdminGenresPage() {
               <p className="text-gray-600">영화 장르를 관리합니다</p>
             </div>
 
-            <Dialog>
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="w-4 h-4 mr-2" />
@@ -154,7 +156,9 @@ export default function AdminGenresPage() {
                     <Input
                       id="genreName"
                       value={genreForm.genreName}
-                      onChange={(e) => setGenreForm({ genreName: e.target.value })}
+                      onChange={(e) =>
+                        setGenreForm({ genreName: e.target.value })
+                      }
                       placeholder="장르명을 입력하세요"
                     />
                   </div>
@@ -169,7 +173,9 @@ export default function AdminGenresPage() {
                     취소
                   </Button>
                   <Button onClick={handleAddGenre} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {isSaving && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     등록
                   </Button>
                 </div>
@@ -193,7 +199,7 @@ export default function AdminGenresPage() {
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-red-700">{error}</p>
-              <button 
+              <button
                 onClick={loadGenres}
                 className="mt-2 text-red-600 underline hover:text-red-700"
               >
@@ -214,7 +220,9 @@ export default function AdminGenresPage() {
                 <Card key={genre.genreId}>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold">{genre.genreName}</h3>
+                      <h3 className="text-lg font-semibold">
+                        {genre.genreName}
+                      </h3>
                       <div className="flex space-x-1">
                         <Button
                           size="sm"
@@ -241,8 +249,8 @@ export default function AdminGenresPage() {
           {!isLoading && filteredGenres.length === 0 && (
             <div className="text-center py-12">
               <p className="text-gray-500 text-lg">
-                {searchTerm 
-                  ? "검색 조건에 맞는 장르가 없습니다." 
+                {searchTerm
+                  ? "검색 조건에 맞는 장르가 없습니다."
                   : "등록된 장르가 없습니다."}
               </p>
             </div>
@@ -250,7 +258,15 @@ export default function AdminGenresPage() {
 
           {/* 장르 수정 모달 */}
           {editingGenre && (
-            <Dialog>
+            <Dialog
+              open={!!editingGenre}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setEditingGenre(null);
+                  setGenreForm({ genreName: "" });
+                }
+              }}
+            >
               <DialogContent className="max-w-md">
                 <DialogHeader>
                   <DialogTitle>장르 정보 수정</DialogTitle>
@@ -271,21 +287,18 @@ export default function AdminGenresPage() {
                     <Input
                       id="edit-genreName"
                       value={genreForm.genreName}
-                      onChange={(e) => setGenreForm({ genreName: e.target.value })}
+                      onChange={(e) =>
+                        setGenreForm({ genreName: e.target.value })
+                      }
                     />
                   </div>
                 </div>
 
                 <div className="flex justify-end space-x-2 mt-6">
-                  <Button
-                    variant="outline"
-                    onClick={() => setEditingGenre(null)}
-                    disabled={isSaving}
-                  >
-                    취소
-                  </Button>
                   <Button onClick={handleUpdateGenre} disabled={isSaving}>
-                    {isSaving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    {isSaving && (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    )}
                     수정
                   </Button>
                 </div>
@@ -295,5 +308,5 @@ export default function AdminGenresPage() {
         </main>
       </div>
     </AdminAuthGuard>
-  )
+  );
 }

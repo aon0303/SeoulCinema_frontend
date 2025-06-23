@@ -1,33 +1,51 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import AdminHeader from "@/components/layout/admin-header"
-import AdminAuthGuard from "@/components/layout/admin-auth-guard"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Film, Calendar, Building, User, Tags, Gift, Award } from "lucide-react"
-import { movieApi, actorApi, genreApi, theaterApi, scheduleApi, couponApi, userApi } from "@/lib/api"
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
+import { useState, useEffect } from "react";
+import AdminHeader from "@/components/layout/admin-header";
+import AdminAuthGuard from "@/components/layout/admin-auth-guard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Users,
+  Film,
+  Calendar,
+  Building,
+  User,
+  Tags,
+  Gift,
+  Award,
+} from "lucide-react";
+import {
+  movieApi,
+  actorApi,
+  genreApi,
+  theaterApi,
+  scheduleApi,
+  couponApi,
+  userApi,
+} from "@/lib/api";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 interface DashboardStats {
-  totalUsers: number
-  totalMovies: number
-  totalActors: number
-  totalGenres: number
-  totalTheaters: number
-  totalSchedules: number
-  totalCoupons: number
+  totalUsers: number;
+  totalMovies: number;
+  totalActors: number;
+  totalGenres: number;
+  totalTheaters: number;
+  totalSchedules: number;
+  totalCoupons: number;
 }
 
 const navItems = [
-    { href: '/admin/movies', label: '영화 관리', icon: Film },
-    { href: '/admin/actors', label: '배우 관리', icon: User },
-    { href: '/admin/theaters', label: '상영관 관리', icon: Building },
-    { href: '/admin/schedules', label: '상영일정 관리', icon: Calendar },
-    { href: '/admin/users', label: '고객 관리', icon: Users },
-    { href: '/admin/coupons', label: '쿠폰 관리', icon: Gift },
-    { href: '/admin/client-levels', label: '등급 관리', icon: Award },
+  { href: "/admin/movies", label: "영화 관리", icon: Film },
+  { href: "/admin/actors", label: "배우 관리", icon: User },
+  { href: "/admin/theaters", label: "상영관 관리", icon: Building },
+  { href: "/admin/schedules", label: "상영일정 관리", icon: Calendar },
+  { href: "/admin/users", label: "고객 관리", icon: Users },
+  { href: "/admin/coupons", label: "쿠폰 관리", icon: Gift },
+  { href: "/admin/client-levels", label: "등급 관리", icon: Award },
+  { href: "/admin/genres", label: "장르 관리", icon: Tags },
 ];
 
 export default function AdminDashboard() {
@@ -39,27 +57,28 @@ export default function AdminDashboard() {
     totalTheaters: 0,
     totalSchedules: 0,
     totalCoupons: 0,
-  })
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const pathname = usePathname()
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const pathname = usePathname();
 
   // 대시보드 통계 로드
   const loadDashboardStats = async () => {
     try {
-      setIsLoading(true)
-      setError(null)
+      setIsLoading(true);
+      setError(null);
 
       // 병렬로 모든 데이터 조회
-      const [users, movies, actors, genres, theaters, schedules, coupons] = await Promise.all([
-        userApi.getAllUsers().catch(() => []),
-        movieApi.getAllMovies().catch(() => []),
-        actorApi.getAllActors().catch(() => []),
-        genreApi.getAllGenres().catch(() => []),
-        theaterApi.getAllTheaters().catch(() => []),
-        scheduleApi.getAllSchedules().catch(() => []),
-        couponApi.getAllCoupons().catch(() => []),
-      ])
+      const [users, movies, actors, genres, theaters, schedules, coupons] =
+        await Promise.all([
+          userApi.getAllUsers().catch(() => []),
+          movieApi.getAllMovies().catch(() => []),
+          actorApi.getAllActors().catch(() => []),
+          genreApi.getAllGenres().catch(() => []),
+          theaterApi.getAllTheaters().catch(() => []),
+          scheduleApi.getAllSchedules().catch(() => []),
+          couponApi.getAllCoupons().catch(() => []),
+        ]);
 
       setStats({
         totalUsers: users.length,
@@ -69,28 +88,32 @@ export default function AdminDashboard() {
         totalTheaters: theaters.length,
         totalSchedules: schedules.length,
         totalCoupons: coupons.length,
-      })
+      });
     } catch (err) {
-      console.error('Failed to load dashboard stats:', err)
-      setError('통계 데이터를 불러오는데 실패했습니다.')
+      console.error("Failed to load dashboard stats:", err);
+      setError("통계 데이터를 불러오는데 실패했습니다.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    loadDashboardStats()
-  }, [])
+    loadDashboardStats();
+  }, []);
 
   return (
     <AdminAuthGuard>
       <div className="min-h-screen bg-slate-50">
         <AdminHeader />
-        
+
         <main className="container mx-auto px-4 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-slate-900">관리자 대시보드</h1>
-            <p className="text-slate-600 mt-2">시스템 전체 현황을 한눈에 확인하세요</p>
+            <h1 className="text-3xl font-bold text-slate-900">
+              관리자 대시보드
+            </h1>
+            <p className="text-slate-600 mt-2">
+              시스템 전체 현황을 한눈에 확인하세요
+            </p>
           </div>
 
           {/* Navigation */}
@@ -102,8 +125,10 @@ export default function AdminDashboard() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex flex-col items-center justify-center p-4 rounded-lg border bg-white hover:bg-accent hover:text-accent-foreground transition-colors',
-                    pathname === item.href ? 'bg-accent text-accent-foreground' : 'bg-white'
+                    "flex flex-col items-center justify-center p-4 rounded-lg border bg-white hover:bg-accent hover:text-accent-foreground transition-colors",
+                    pathname === item.href
+                      ? "bg-accent text-accent-foreground"
+                      : "bg-white"
                   )}
                 >
                   <Icon className="h-6 w-6 mb-2" />
@@ -216,5 +241,5 @@ export default function AdminDashboard() {
         </main>
       </div>
     </AdminAuthGuard>
-  )
+  );
 }

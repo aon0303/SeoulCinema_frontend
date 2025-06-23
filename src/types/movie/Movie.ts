@@ -8,8 +8,6 @@ export type Movie = {
   director: string;
   imageUrl: string;
   description: string;
-
-  movieDesc: string;
   viewRating: string;
   releaseDate: string;
   runningTime: number;
