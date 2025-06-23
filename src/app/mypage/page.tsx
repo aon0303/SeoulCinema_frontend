@@ -58,6 +58,7 @@ interface Booking {
   bookingNumber: string;
   discountAmount: number;
   pointsUsed: number;
+  imageUrl: String;
 }
 
 // 관람 영화 타입
@@ -164,7 +165,7 @@ export default function MyPage() {
       const transformedBookings: Booking[] = bookingData.map((booking) => ({
         id: booking.bookingId,
         movieTitle: booking.movieTitle,
-        poster: "/placeholder.svg?height=100&width=75", // TODO: 실제 포스터 URL 연결
+        poster: booking.imageUrl, // TODO: 실제 포스터 URL 연결
         showDate: booking.showDate,
         showTime: booking.showTime,
         theater: booking.theater,
@@ -748,119 +749,117 @@ export default function MyPage() {
             </div>
           </TabsContent>
 
-          {/* 보유 쿠폰 탭 */}
           <TabsContent value="coupons" className="space-y-6">
-            <div>
-              <h2 className="text-xl font-semibold mb-4">보유 쿠폰</h2>
+  <div>
+    <h2 className="text-xl font-semibold mb-4">보유 쿠폰</h2>
 
-              {/* 사용 가능한 쿠폰 */}
-              <div className="mb-8">
-                <h3 className="text-lg font-medium mb-4">사용 가능한 쿠폰</h3>
-                <div className="grid gap-4">
-                  {coupons.filter(
-                    (coupon) => new Date(coupon.endDate) >= new Date()
-                  ).length === 0 ? (
-                    <p className="text-center py-8 text-gray-500">
-                      사용 가능한 쿠폰이 없습니다.
-                    </p>
-                  ) : (
-                    coupons
-                      .filter(
-                        (coupon) => new Date(coupon.endDate) >= new Date()
-                      )
-                      .map((coupon) => (
-                        <Card
-                          key={coupon.couponId}
-                          className="border-green-200 bg-green-50"
-                        >
-                          <CardHeader>
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="text-lg">
-                                {coupon.couponName}
-                              </CardTitle>
-                              <Badge variant="default" className="bg-green-600">
-                                사용가능
-                              </Badge>
-                            </div>
-                            <CardDescription>
-                              {coupon.couponDescription}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="flex items-center justify-between">
-                              <div className="text-sm text-gray-600">
-                                <div>
-                                  발급일:{" "}
-                                  {new Date(
-                                    coupon.startDate
-                                  ).toLocaleDateString()}
-                                </div>
-                                <div>
-                                  유효기간:{" "}
-                                  {new Date(
-                                    coupon.endDate
-                                  ).toLocaleDateString()}
-                                  까지
-                                </div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))
-                  )}
-                </div>
-              </div>
+    {/* 사용 가능한 쿠폰 */}
+    <div className="mb-8">
+      <h3 className="text-lg font-medium mb-4">사용 가능한 쿠폰</h3>
+      <div className="grid gap-4">
+        {coupons.filter(
+          (coupon) =>
+            new Date(coupon.endDate) >= new Date() && !coupon.isUsed
+        ).length === 0 ? (
+          <p className="text-center py-8 text-gray-500">
+            사용 가능한 쿠폰이 없습니다.
+          </p>
+        ) : (
+          coupons
+            .filter(
+              (coupon) =>
+                new Date(coupon.endDate) >= new Date() && !coupon.isUsed
+            )
+            .map((coupon) => (
+              <Card
+                key={coupon.couponId}
+                className="border-green-200 bg-green-50"
+              >
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">
+                      {coupon.couponName}
+                    </CardTitle>
+                    <Badge variant="default" className="bg-green-600">
+                      사용가능
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    {coupon.couponDescription}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      <div>
+                        발급일:{" "}
+                        {new Date(coupon.startDate).toLocaleDateString()}
+                      </div>
+                      <div>
+                        유효기간:{" "}
+                        {new Date(coupon.endDate).toLocaleDateString()} 까지
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+        )}
+      </div>
+    </div>
 
-              {/* 사용 완료된 쿠폰 */}
-              <div>
-                <h3 className="text-lg font-medium mb-4">만료된 쿠폰</h3>
-                <div className="grid gap-4">
-                  {coupons.filter(
-                    (coupon) => new Date(coupon.endDate) < new Date()
-                  ).length === 0 ? (
-                    <p className="text-center py-8 text-gray-500">
-                      만료된 쿠폰이 없습니다.
-                    </p>
-                  ) : (
-                    coupons
-                      .filter((coupon) => new Date(coupon.endDate) < new Date())
-                      .map((coupon) => (
-                        <Card
-                          key={coupon.couponId}
-                          className="opacity-60 border-gray-200 bg-gray-50"
-                        >
-                          <CardHeader>
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="text-lg">
-                                {coupon.couponName}
-                              </CardTitle>
-                              <Badge variant="outline">만료</Badge>
-                            </div>
-                            <CardDescription>
-                              {coupon.couponDescription}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="text-sm text-gray-600">
-                              <div>
-                                발급일:{" "}
-                                {new Date(
-                                  coupon.startDate
-                                ).toLocaleDateString()}
-                              </div>
-                              <div>
-                                만료일:{" "}
-                                {new Date(coupon.endDate).toLocaleDateString()}
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </TabsContent>
+    {/* 만료된 쿠폰 */}
+    <div>
+      <h3 className="text-lg font-medium mb-4">만료된 쿠폰</h3>
+      <div className="grid gap-4">
+        {coupons.filter(
+          (coupon) =>
+            new Date(coupon.endDate) < new Date() || coupon.isUsed
+        ).length === 0 ? (
+          <p className="text-center py-8 text-gray-500">
+            만료된 쿠폰이 없습니다.
+          </p>
+        ) : (
+          coupons
+            .filter(
+              (coupon) =>
+                new Date(coupon.endDate) < new Date() || coupon.isUsed
+            )
+            .map((coupon) => (
+              <Card
+                key={coupon.couponId}
+                className="opacity-60 border-gray-200 bg-gray-50"
+              >
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">
+                      {coupon.couponName}
+                    </CardTitle>
+                    <Badge variant="outline">만료</Badge>
+                  </div>
+                  <CardDescription>
+                    {coupon.couponDescription}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-sm text-gray-600">
+                    <div>
+                      발급일:{" "}
+                      {new Date(coupon.startDate).toLocaleDateString()}
+                    </div>
+                    <div>
+                      만료일:{" "}
+                      {new Date(coupon.endDate).toLocaleDateString()}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+        )}
+      </div>
+    </div>
+  </div>
+</TabsContent>
 
           {/* 무비로그 탭 */}
           <TabsContent value="watched" className="space-y-6">
