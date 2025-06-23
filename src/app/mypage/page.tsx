@@ -24,8 +24,6 @@ import {
   CreditCard,
   Edit,
   Trash2,
-  Receipt,
-  Download,
 } from "lucide-react";
 import {
   CustomerProfile,
@@ -72,6 +70,10 @@ interface WatchedMovie {
   review: string;
   theater: string;
   genre: string;
+  reviewId?: number;
+  starRating?: number;
+  reviewContent?: string;
+  hasReview: boolean;
 }
 
 export default function MyPage() {
@@ -89,6 +91,12 @@ export default function MyPage() {
   const [editingReview, setEditingReview] = useState<number | null>(null);
   const [editReviewText, setEditReviewText] = useState("");
   const [editRating, setEditRating] = useState(0);
+
+  // 무비로그 리뷰 모달 상태
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [currentMovie, setCurrentMovie] = useState<WatchedMovie | null>(null);
+  const [modalRating, setModalRating] = useState(0);
+  const [modalReviewText, setModalReviewText] = useState("");
 
   // 컴포넌트 마운트 시 인증 상태 확인
   useEffect(() => {
@@ -220,13 +228,17 @@ export default function MyPage() {
       // API 데이터를 UI 형식에 맞게 변환
       const transformedWatched: WatchedMovie[] = watchedData.map((movie) => ({
         id: movie.movieId,
-        movieName: movie.movieName,
+        movieName: movie.title,
         poster: movie.poster,
         watchDate: movie.watchDate,
-        rating: 0, // API에서 제공하지 않음, 리뷰에서 가져와야 함
-        review: "", // API에서 제공하지 않음, 리뷰에서 가져와야 함
+        rating: movie.starRating || 0,
+        review: movie.reviewContent || "",
         theater: movie.theater,
         genre: movie.genre,
+        reviewId: movie.reviewId,
+        starRating: movie.starRating,
+        reviewContent: movie.reviewContent,
+        hasReview: movie.hasReview,
       }));
 
       setWatchedMovies(transformedWatched);
@@ -277,8 +289,11 @@ export default function MyPage() {
     try {
       await reviewAPI.updateReview(editingReview, editRating, editReviewText);
 
-      // 리뷰 목록 다시 불러오기
-      await fetchMyReviews();
+      // 내 평점과 무비로그 모두 다시 불러오기
+      await Promise.all([
+        fetchMyReviews(),
+        fetchWatchedMovies()
+      ]);
 
       setEditingReview(null);
       setEditReviewText("");
@@ -298,7 +313,11 @@ export default function MyPage() {
 
     try {
       await reviewAPI.deleteReview(reviewId);
-      await fetchMyReviews();
+      // 내 평점과 무비로그 모두 다시 불러오기
+      await Promise.all([
+        fetchMyReviews(),
+        fetchWatchedMovies()
+      ]);
       alert("리뷰가 삭제되었습니다.");
     } catch (error) {
       console.error("리뷰 삭제 실패:", error);
@@ -306,16 +325,79 @@ export default function MyPage() {
     }
   };
 
-  const handleCancelBooking = (bookingId: number) => {
+  const handleCancelBooking = async (bookingId: number) => {
     if (confirm("예매를 취소하시겠습니까? 취소 수수료가 발생할 수 있습니다.")) {
-      console.log("예매 취소:", bookingId);
-      alert("예매가 취소되었습니다.");
+      try {
+        // bookingId는 실제로는 paymentId입니다 (백엔드 구조상)
+        await bookingAPI.cancelBooking(bookingId);
+        alert("예매가 취소되었습니다.");
+        
+        // 예매 내역 다시 불러오기
+        await fetchBookings();
+      } catch (error) {
+        console.error("예매 취소 실패:", error);
+        alert(error instanceof Error ? error.message : "예매 취소에 실패했습니다.");
+      }
     }
   };
 
-  const handleChangeBooking = (bookingId: number) => {
-    console.log("예매 변경:", bookingId);
-    alert("예매 변경 페이지로 이동합니다.");
+  // 무비로그 리뷰 관련 핸들러
+  const handleOpenReviewModal = (movie: WatchedMovie) => {
+    setCurrentMovie(movie);
+    setModalRating(movie.starRating || 0);
+    setModalReviewText(movie.reviewContent || "");
+    setShowReviewModal(true);
+  };
+
+  const handleCloseReviewModal = () => {
+    setShowReviewModal(false);
+    setCurrentMovie(null);
+    setModalRating(0);
+    setModalReviewText("");
+  };
+
+  const handleSaveMovieReview = async () => {
+    if (!currentMovie || !profile) return;
+
+    try {
+      if (currentMovie.hasReview && currentMovie.reviewId) {
+        // 리뷰 수정
+        await reviewAPI.updateReview(currentMovie.reviewId, modalRating, modalReviewText);
+      } else {
+        // 리뷰 작성
+        await reviewAPI.createMovieReview(currentMovie.id, profile.customerId, modalRating, modalReviewText);
+      }
+      
+      // 무비로그와 내 평점 모두 다시 불러오기
+      await Promise.all([
+        fetchWatchedMovies(),
+        fetchMyReviews()
+      ]);
+      handleCloseReviewModal();
+      alert(currentMovie.hasReview ? "리뷰가 수정되었습니다." : "리뷰가 작성되었습니다.");
+    } catch (error) {
+      console.error("리뷰 저장 실패:", error);
+      alert("리뷰 저장에 실패했습니다.");
+    }
+  };
+
+  const handleDeleteMovieReview = async (movie: WatchedMovie) => {
+    if (!movie.reviewId || !confirm("정말로 이 리뷰를 삭제하시겠습니까?")) {
+      return;
+    }
+
+    try {
+      await reviewAPI.deleteReview(movie.reviewId);
+      // 무비로그와 내 평점 모두 다시 불러오기
+      await Promise.all([
+        fetchWatchedMovies(),
+        fetchMyReviews()
+      ]);
+      alert("리뷰가 삭제되었습니다.");
+    } catch (error) {
+      console.error("리뷰 삭제 실패:", error);
+      alert("리뷰 삭제에 실패했습니다.");
+    }
   };
 
   const handleProfileUpdate = async () => {
@@ -355,10 +437,7 @@ export default function MyPage() {
     }
   };
 
-  const downloadReceipt = (booking: Booking) => {
-    console.log("영수증 다운로드:", booking.bookingNumber);
-    alert("영수증이 다운로드됩니다.");
-  };
+
 
   if (!isLoggedIn) {
     console.log(
@@ -644,38 +723,17 @@ export default function MyPage() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="mt-4 space-y-2">
-                                  <div className="flex space-x-2">
+                                <div className="mt-4">
+                                  {booking.status === "예매완료" && (
                                     <Button
                                       size="sm"
-                                      variant="outline"
-                                      onClick={() => downloadReceipt(booking)}
+                                      variant="destructive"
+                                      onClick={() =>
+                                        handleCancelBooking(booking.id)
+                                      }
                                     >
-                                      <Receipt className="w-4 h-4 mr-1" />
-                                      영수증
+                                      예매취소
                                     </Button>
-                                  </div>
-                                  {booking.status === "예매완료" && (
-                                    <div className="flex space-x-2">
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() =>
-                                          handleChangeBooking(booking.id)
-                                        }
-                                      >
-                                        예매변경
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="destructive"
-                                        onClick={() =>
-                                          handleCancelBooking(booking.id)
-                                        }
-                                      >
-                                        예매취소
-                                      </Button>
-                                    </div>
                                   )}
                                 </div>
                               </div>
@@ -832,18 +890,57 @@ export default function MyPage() {
                       <h3 className="font-semibold mb-2 line-clamp-2">
                         {movie.movieName}
                       </h3>
-                      <div className="flex justify-center mb-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            className={`w-4 h-4 ${
-                              star <= movie.rating
-                                ? "fill-yellow-400 text-yellow-400"
-                                : "text-gray-300"
-                            }`}
-                          />
-                        ))}
-                      </div>
+                      
+                      {movie.hasReview ? (
+                        <div className="mb-3">
+                          <div className="flex justify-center mb-2">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                className={`w-4 h-4 ${
+                                  star <= (movie.starRating || 0)
+                                    ? "fill-yellow-400 text-yellow-400"
+                                    : "text-gray-300"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                          {movie.reviewContent && (
+                            <p className="text-xs text-gray-600 text-center line-clamp-2 mb-2">
+                              {movie.reviewContent}
+                            </p>
+                          )}
+                          <div className="flex justify-center gap-2">
+                            <button
+                              onClick={() => handleOpenReviewModal(movie)}
+                              className="text-xs text-blue-600 hover:text-blue-800"
+                            >
+                              수정
+                            </button>
+                            <button
+                              onClick={() => handleDeleteMovieReview(movie)}
+                              className="text-xs text-red-600 hover:text-red-800"
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mb-3 text-center">
+                          <div className="flex justify-center mb-2">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star key={star} className="w-4 h-4 text-gray-300" />
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => handleOpenReviewModal(movie)}
+                            className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                          >
+                            리뷰 작성하기
+                          </button>
+                        </div>
+                      )}
+                      
                       <div className="text-sm text-gray-600 text-center">
                         <div>{movie.theater}</div>
                         <div>{movie.watchDate}</div>
@@ -986,6 +1083,84 @@ export default function MyPage() {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* 리뷰 작성/수정 모달 */}
+      {showReviewModal && currentMovie && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold">
+                {currentMovie.hasReview ? "리뷰 수정" : "리뷰 작성"}
+              </h3>
+              <button
+                onClick={handleCloseReviewModal}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="mb-4">
+              <h4 className="font-medium mb-2">{currentMovie.movieName}</h4>
+              <div className="text-sm text-gray-600">
+                {currentMovie.watchDate} • {currentMovie.theater}
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-2">별점</label>
+              <div className="flex justify-center gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    onClick={() => setModalRating(star)}
+                    className="focus:outline-none"
+                  >
+                    <Star
+                      className={`w-8 h-8 transition-colors ${
+                        star <= modalRating
+                          ? "fill-yellow-400 text-yellow-400"
+                          : "text-gray-300 hover:text-yellow-200"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <div className="text-center mt-1 text-sm text-gray-600">
+                {modalRating}/5
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-sm font-medium mb-2">리뷰</label>
+              <Textarea
+                value={modalReviewText}
+                onChange={(e) => setModalReviewText(e.target.value)}
+                placeholder="영화에 대한 감상을 작성해주세요..."
+                rows={4}
+                className="w-full"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                onClick={handleSaveMovieReview}
+                disabled={modalRating === 0}
+                className="flex-1"
+              >
+                {currentMovie.hasReview ? "수정" : "작성"}
+              </Button>
+              <Button
+                onClick={handleCloseReviewModal}
+                variant="outline"
+                className="flex-1"
+              >
+                취소
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

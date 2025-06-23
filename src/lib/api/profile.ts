@@ -114,6 +114,25 @@ export const bookingAPI = {
 
     return response.json();
   },
+
+  // 예매 취소 (결제 취소)
+  cancelBooking: async (paymentId: number): Promise<string> => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_BASE_URL}/payment/cancel?paymentId=${paymentId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`예매 취소 실패: ${response.status} - ${errorText}`);
+    }
+
+    return response.text();
+  },
 };
 
 // 무비로그 API
@@ -188,13 +207,37 @@ export const reviewAPI = {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        rating,
-        content,
+        starRating: rating,
+        contentDesc: content,
       }),
     });
 
     if (!response.ok) {
       throw new Error(`리뷰 수정 실패: ${response.status}`);
+    }
+
+    return response.json();
+  },
+
+  // 무비로그용 리뷰 작성 (관람한 영화에 대해서만)
+  createMovieReview: async (movieId: number, customerId: number, rating: number, content: string): Promise<Review> => {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API_BASE_URL}/api/reviews`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        movieId,
+        customerId,
+        starRating: rating,
+        contentDesc: content,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`리뷰 작성 실패: ${response.status}`);
     }
 
     return response.json();
