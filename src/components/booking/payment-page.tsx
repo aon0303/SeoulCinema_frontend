@@ -176,7 +176,7 @@ export default function PaymentPage({
         // console.log("쿠폰 데이터")
         // console.log(data)
 
-        const coupon_list = data.map((item) => {
+        const coupon_list = data.map((item: any) => {
           const coupon: Coupon = {
             id: item.couponId,
             name: item.couponName,

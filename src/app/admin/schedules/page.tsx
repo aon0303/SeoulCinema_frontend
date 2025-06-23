@@ -582,14 +582,15 @@ export default function AdminSchedulesPage() {
                         <div className="flex-1">
                           <div className="flex items-center space-x-2 mb-2">
                             <h3 className="font-semibold text-lg">
-                              {movies.find(
-                                (m) => m.movieId === schedule.movieId
-                              )?.title || ""}
+                              {schedule.movieTitle}
                             </h3>
                             <Badge variant="outline">
                               {schedule.theaterName}
                             </Badge>
                           </div>
+                          <p className="text-sm text-gray-500 mb-3 line-clamp-2">
+                            {schedule.movieDescription}
+                          </p>
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
                             <div className="flex items-center space-x-1">
                               <Clock className="w-4 h-4" />
@@ -597,6 +598,18 @@ export default function AdminSchedulesPage() {
                                 {schedule.scheduleStartTime} -{" "}
                                 {schedule.scheduleEndTime}
                               </span>
+                            </div>
+                            <div className="flex items-center space-x-1">
+                              <span>🎬</span>
+                              <span>{schedule.runningTime}분</span>
+                            </div>
+                            <div className="flex items-center space-x-1">
+                              <span>🪑</span>
+                              <span>{schedule.totalSeats}석</span>
+                            </div>
+                            <div className="flex items-center space-x-1">
+                              <span>📅</span>
+                              <span>{schedule.scheduleDate}</span>
                             </div>
                           </div>
                         </div>
