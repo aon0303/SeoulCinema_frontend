@@ -141,14 +141,9 @@ export default function HomePage() {
         <MovieDetail
           movie={selectedMovie}
           reviews={reviews}
-          isLoggedIn={isLoggedIn}
           isLoading={isLoadingDetails}
           onClose={handleCloseDetail}
           onBookingClick={() => handleBookingClick(selectedMovie)}
-          onLoginRequired={() => {
-            setSelectedMovie(null);
-          }}
-          onReviewSubmit={() => fetchMovieReviews(selectedMovie.movieId)}
         />
       )}
 

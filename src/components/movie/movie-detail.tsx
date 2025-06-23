@@ -1,75 +1,52 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Star, StarHalf, X, Clock, Calendar, MapPin } from "lucide-react";
+import { Star, X, Clock, Calendar, MapPin } from "lucide-react";
 import type { Movie } from "@/types/movie/Movie";
 import type { Review } from "@/types/movie/Review";
 import { isCurrentlyShowing } from "@/utils/isCurrentlyShowing";
-import { useAuthStore } from "@/stores/authStore";
-import { createReview } from "@/lib/api/review";
 
 interface MovieDetailProps {
   movie: Movie;
   reviews: Review[];
-  isLoggedIn: boolean;
   isLoading: boolean;
   onClose: () => void;
   onBookingClick: () => void;
-  onLoginRequired: () => void;
-  onReviewSubmit: () => void;
 }
 
 export default function MovieDetail({
   movie,
   reviews,
-  isLoggedIn,
   isLoading,
   onClose,
   onBookingClick,
-  onLoginRequired,
-  onReviewSubmit,
 }: MovieDetailProps) {
-  const { user } = useAuthStore();
-  const [rating, setRating] = useState(0);
-  const [reviewText, setReviewText] = useState("");
-  const [hoveredRating, setHoveredRating] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // 평점 계산 함수
+  const calculateAverageRating = () => {
+    if (reviews.length === 0) return 0;
+    const totalRating = reviews.reduce((sum, review) => sum + review.starRating, 0);
+    return totalRating / reviews.length;
+  };
 
-  const handleReviewSubmit = async () => {
-    if (!isLoggedIn || !user) {
-      onLoginRequired();
-      return;
-    }
+  const averageRating = calculateAverageRating();
 
-    if (rating === 0 || !reviewText.trim()) {
-      alert("별점과 리뷰를 모두 입력해주세요.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await createReview({
-        movieId: movie.movieId,
-        customerId: Number(user.customerInputId),
-        starRating: rating,
-        contentDesc: reviewText,
-      });
-
-      setRating(0);
-      setReviewText("");
-      alert("리뷰가 성공적으로 등록되었습니다.");
-      onReviewSubmit(); // 리뷰 목록 새로고침
-    } catch (error) {
-      console.error("리뷰 등록 실패:", error);
-      alert(
-        error instanceof Error ? error.message : "리뷰 등록에 실패했습니다."
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+  // 별점 표시 함수
+  const renderStars = (rating: number, size: string = "w-4 h-4") => {
+    return (
+      <div className="flex">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            className={`${size} ${
+              star <= rating
+                ? "fill-yellow-400 text-yellow-400"
+                : "text-gray-300"
+            }`}
+          />
+        ))}
+      </div>
+    );
   };
 
   if (isLoading) {
@@ -134,6 +111,19 @@ export default function MovieDetail({
                     {movie.genres?.map((g) => g.genreName).join(", ")}
                   </Badge>
                 </div>
+
+                {/* 평점 표시 */}
+                {reviews.length > 0 && (
+                  <div className="flex items-center space-x-2 mb-4">
+                    {renderStars(averageRating, "w-5 h-5")}
+                    <span className="text-lg font-semibold">
+                      {averageRating.toFixed(1)}
+                    </span>
+                    <span className="text-gray-500">
+                      ({reviews.length}개의 리뷰)
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -144,7 +134,7 @@ export default function MovieDetail({
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="font-medium">출연:</span>
-                    <span>{movie.actors?.join(", ")}</span>
+                    <span>{movie.actors?.map(actor => actor.actorName).join(", ")}</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="font-medium">장르:</span>
@@ -176,97 +166,13 @@ export default function MovieDetail({
               <div>
                 <h3 className="font-medium mb-2">줄거리</h3>
                 <p className="text-gray-700 leading-relaxed">
-                  {movie.movieDesc}
+                  {movie.description}
                 </p>
               </div>
             </div>
           </div>
 
-          {isLoggedIn && (
-            <>
-              {/* 리뷰 작성 배너 */}
-              <div className="bg-gradient-to-r from-red-500 to-red-600 text-white p-4 rounded-lg mb-6">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-bold text-lg">
-                      영화 리뷰를 작성하고 포인트를 받으세요!
-                    </h3>
-                    <p className="text-red-100">
-                      관람 후 리뷰 작성 시 100포인트 지급
-                    </p>
-                  </div>
-                  <div className="text-2xl">🎬</div>
-                </div>
-              </div>
-
-              {/* 리뷰 작성 폼 */}
-              <div className="bg-gray-50 p-6 rounded-lg mb-6">
-                <h3 className="font-bold text-lg mb-4">리뷰 작성</h3>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">별점</label>
-                  <div
-                    className="flex space-x-1"
-                    onMouseLeave={() => setHoveredRating(0)}
-                  >
-                    {[1, 2, 3, 4, 5].map((starIndex) => {
-                      const currentRating = hoveredRating || rating;
-                      let starIcon;
-                      if (currentRating >= starIndex) {
-                        starIcon = (
-                          <Star className="w-8 h-8 fill-yellow-400 text-yellow-400" />
-                        );
-                      } else if (currentRating >= starIndex - 0.5) {
-                        starIcon = (
-                          <StarHalf className="w-8 h-8 fill-yellow-400 text-yellow-400" />
-                        );
-                      } else {
-                        starIcon = <Star className="w-8 h-8 text-gray-300" />;
-                      }
-
-                      return (
-                        <div
-                          key={starIndex}
-                          className="relative cursor-pointer"
-                        >
-                          <div
-                            className="absolute w-1/2 h-full left-0 top-0 z-10"
-                            onMouseEnter={() =>
-                              setHoveredRating(starIndex - 0.5)
-                            }
-                            onClick={() => setRating(starIndex - 0.5)}
-                          ></div>
-                          <div
-                            className="absolute w-1/2 h-full right-0 top-0 z-10"
-                            onMouseEnter={() => setHoveredRating(starIndex)}
-                            onClick={() => setRating(starIndex)}
-                          ></div>
-                          {starIcon}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium mb-2">리뷰</label>
-                  <Textarea
-                    placeholder="영화에 대한 감상을 자유롭게 작성해주세요."
-                    value={reviewText}
-                    onChange={(e) => setReviewText(e.target.value)}
-                    rows={4}
-                    disabled={isSubmitting}
-                  />
-                </div>
-
-                <Button onClick={handleReviewSubmit} disabled={isSubmitting}>
-                  {isSubmitting ? "등록 중..." : "리뷰 등록"}
-                </Button>
-              </div>
-            </>
-          )}
-
-          {/* 리뷰 목록 */}
+          {/* 리뷰 목록 (읽기 전용) */}
           <div>
             <h3 className="font-bold text-lg mb-4">관람객 리뷰</h3>
             {reviews.length > 0 ? (
@@ -276,18 +182,7 @@ export default function MovieDetail({
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center space-x-2">
                         <span className="font-medium">{rev.customerName}</span>
-                        <div className="flex">
-                          {[1, 2, 3, 4, 5].map((star) => (
-                            <Star
-                              key={star}
-                              className={`w-4 h-4 ${
-                                star <= rev.starRating
-                                  ? "fill-yellow-400 text-yellow-400"
-                                  : "text-gray-300"
-                              }`}
-                            />
-                          ))}
-                        </div>
+                        {renderStars(rev.starRating)}
                       </div>
                       <span className="text-sm text-gray-500">
                         {new Date(rev.dateCreated).toLocaleDateString()}
@@ -299,7 +194,7 @@ export default function MovieDetail({
               </div>
             ) : (
               <p className="text-gray-500 text-center py-8">
-                아직 등록된 리뷰가 없습니다. 첫 번째 리뷰를 작성해보세요!
+                아직 등록된 리뷰가 없습니다.
               </p>
             )}
           </div>
