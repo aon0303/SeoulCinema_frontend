@@ -173,8 +173,8 @@ export default function PaymentPage({
         );
         const data = await res.json();
 
-        // console.log("쿠폰 데이터")
-        // console.log(data)
+        console.log("쿠폰 데이터")
+        console.log(data)
 
         const coupon_list = data.map((item) => {
           const coupon: Coupon = {
@@ -227,23 +227,20 @@ export default function PaymentPage({
   const handlePayment = async () => {
     // setShowPaymentModal(true);
 
-    const token = localStorage.getItem("token");
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-payment`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          ticketIds: ticketId,
-          cardId: 0,
-          usePoint: usePoints,
-          discountAmout: couponDiscount,
-        }),
-      }
-    );
+    const token = localStorage.getItem('token')
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/ticketing/create-payment`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      }, 
+      body: JSON.stringify({
+        'ticketIds': ticketId, 
+        'cardId' : 0,
+        'usePoint' : usePoints,
+        'discountAmount': couponDiscount,
+      })
+    });
 
     const data = await res.json();
 
