@@ -1,37 +1,112 @@
-# Repository for DB-2025-Spring
+<div align="center">
 
-## 초기 설정
+# 🎬 서울시네마 (SeoulCinema) — Frontend
+
+서울시립대학교 데이터베이스 2025-1 팀프로젝트<br/>
+**Next.js + TypeScript**로 구현한 영화 예매 시스템의 프론트엔드
+
+**개발 기간**: 2025.06.03. ~ 2025.06.23.
+
+</div>
+
+> 📌 이 저장소는 팀 원본 [DB-2025-Spring/SeoulCinema_frontend](https://github.com/DB-2025-Spring/SeoulCinema_frontend) 의 포크로,
+> **제가 담당한 작업을 정리하기 위한 개인 기록용**입니다. 커밋 33개로 팀 내 최다 기여.
+
+---
+
+## 📋 목차
+
+1. [프로젝트 소개](#-프로젝트-소개)
+2. [프로젝트 스택](#-프로젝트-스택)
+3. [주요 기능](#-주요-기능)
+4. [나의 역할 및 구현 내용](#-나의-역할-및-구현-내용)
+5. [설치 및 실행](#-설치-및-실행)
+6. [기여자](#-기여자)
+
+---
+
+## 📖 프로젝트 소개
+
+영화 예매 시스템 **'서울시네마'** 의 사용자/관리자 웹 클라이언트입니다.
+회원·비회원 예매, 영화 차트 조회, 마이페이지, 관리자 상영일정 관리까지 예매 서비스의 전체 흐름을 다룹니다.
+
+| 항목 | 내용 |
+|------|------|
+| 과목 | 데이터베이스 (2025-1) |
+| 팀 구성 | 3인 (커밋 기준) |
+| 작업 브랜치 | `FE-3` |
+| 담당 | 예매 플로우 · 인증 · 관리자 페이지 |
+
+---
+
+## 🛠 프로젝트 스택
+
+| 구분 | 기술 | 비고 |
+|------|------|------|
+| Framework | Next.js (App Router), React, TypeScript | `create-next-app` 기반 |
+| UI | shadcn/ui (Radix UI), Tailwind CSS 3.4 | CLI로 컴포넌트 12종 추가 |
+| State | zustand | 직접 설계·구현 |
+| Icon | lucide-react | |
+| API | REST | 백엔드 명세 기반, 직접 연동 |
+
+> **어디까지가 가져온 코드인가**
+> `src/components/ui/` 의 12개 파일(button, dialog, select, tabs, card, input, label, badge,
+> checkbox, radio-group, switch, textarea)은 **shadcn/ui CLI로 가져온 컴포넌트 소스**입니다.
+> 이 컴포넌트를 조립한 화면 구성, API 연동, 상태 관리, 예매 흐름 설계는 직접 구현했습니다.
+
+---
+
+## ✨ 주요 기능
+
+- **영화 예매**: 영화 선택 → 날짜 선택 → 좌석 예매 플로우
+- **비회원 예매**: 비회원 로그인 모달을 통한 예매 지원
+- **영화 차트**: 메인 페이지 영화 목록 및 상세 조회
+- **마이페이지**: 회원 정보 조회 및 수정
+- **관리자**: 영화 · 배우 · 장르 · 상영일정 관리
+
+---
+
+## 👤 나의 역할 및 구현 내용
+
+> 총 33커밋 (팀 내 1위) · 작업 브랜치 `FE-3`
+
+### 1. 예매 플로우 설계
+- 영화 예매 페이지 구현
+- **영화 선택 → 날짜 선택** 순서로 예매 로직 재설계
+- 비회원 로그인 모달 제작 — 로그인 없이도 예매에 진입할 수 있도록 분기 처리
+
+### 2. 인증 · 라우팅
+- 헤더 라우팅 구조 수정 및 회원 토큰 처리 연동
+- 마이페이지 회원정보 수정 기능
+
+### 3. 백엔드 API 연동
+- 영화 차트 API 연결
+- 메인 페이지 영화 관련 API 연결
+- 응답 구조에 맞춰 `movie` 타입 정의 수정
+
+### 4. 관리자 기능
+- 상영일정을 제외한 관리자 기능 구현
+- 이후 상영일정 등록 · 수정 기능까지 추가 완료
+
+### 5. UX 개선
+- 로딩 스피너 추가
+- 헤더 UI 수정
+
+---
+
+## ⚙️ 설치 및 실행
 
 ```bash
 npm install
-npm install -D tailwindcss@3.4.17 postcss autoprefixer
-npx tailwindcss init
-npm install lucide-react
-npm install @radix-ui/react-slot
-npm install class-variance-authority
-npm install @radix-ui/react-switch
-npm install @radix-ui/react-label
-npm install @radix-ui/react-checkbox
-npm install @radix-ui/react-select
-npm install zustand
--new-
-npm install tailwindcss-animate
-npm install @radix-ui/react-tabs
-npm install @radix-ui/react-radio-group
-
-## 2025.06.09 dialog 사용 위함 설치할때 Y하고 엔터 누르기
-npx shadcn@latest init
-
-
-
-
-
-
-
-
 npm run dev
 ```
 
-## unknown at rule @tailwind
+---
 
--> extension : PostCSS Language Support 설치
+## 👥 기여자
+
+| 이름 | 역할 | 커밋 |
+|------|------|------|
+| **aon0303 (박수빈)** | **Frontend — 예매 / 인증 / 관리자** | **33** |
+| tlsdla1235 | Frontend | 23 |
+| youngeun0314 | Frontend | 19 |
